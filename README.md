@@ -1,0 +1,88 @@
+# Papan Formasi
+
+Tugas Besar Analisis Kompleksitas Algoritma 2026/2027, topik 80: **Generate Permutasi/Kombinasi**.
+
+Mencoba semua kemungkinan penempatan pemain sepak bola ke posisi dalam formasi, dengan **Heap's algorithm versi iteratif dan rekursif**, lalu membandingkan running time keduanya. Algoritma dan pengukuran ditulis dengan **Go**, tampilannya dengan **JavaScript (React + Three.js)**.
+
+| Nama | NIM |
+|---|---|
+| … | … |
+| … | … |
+
+## Menjalankan
+
+Cukup pasang [Go](https://go.dev/dl/) 1.22 atau lebih baru.
+
+```bash
+go run .
+```
+
+Lalu buka http://localhost:8080. Dataset dan tampilan website sudah ikut di dalam repo, jadi tidak perlu npm atau internet.
+
+## Fitur
+
+| Syarat tugas | Letaknya |
+|---|---|
+| Antarmuka utama | Papan: stadion 3D, pilih dari 526 klub dan 4 formasi |
+| Pilih iteratif / rekursif | Papan, pilihan Algoritma |
+| Tentukan ukuran input | Papan (n = 1 sampai 11) dan Adu cepat (sampai n = 7 sampai 11) |
+| Tabel running time | Adu cepat, bisa diunduh sebagai CSV |
+| Grafik running time | Adu cepat, skala logaritmik dan linear, bisa diunduh sebagai PNG |
+| Skenario terbaik dan terburuk | Adu cepat, pilihan Skenario |
+
+Visualisasi tambahan:
+
+- **Stadion**: penonton mengangkat kartu yang membentuk angka n!, lalu skor tim terbaik.
+- **Cara kerja**: semua pertukaran Heap's algorithm digambar sebagai jalinan garis, sejajar dengan isi larik `c` dan tumpukan pemanggilan, lengkap dengan baris kode Go yang sedang dijalankan.
+- **Tayangan ulang**: hasil ukur iteratif dan rekursif diputar lambat dengan perbandingan waktu yang asli.
+- **Stadion penonton**: menunjukkan seberapa cepat n! membesar.
+
+Tampilan memakai Three.js dan GSAP, huruf Anybody, Hanken Grotesk, dan Doto.
+
+## Kompleksitas
+
+| | Waktu | Memori tambahan |
+|---|---|---|
+| Iteratif | O(n · n!) | O(n), larik penghitung `c` |
+| Rekursif | O(n · n!) | O(n), tumpukan pemanggilan |
+
+Skenario terbaik dan terburuk sama-sama O(n · n!), karena semua n! susunan selalu dicoba.
+
+## Susunan folder
+
+```
+main.go                 menjalankan server
+algoritma/iteratif.go   Heap's algorithm iteratif
+algoritma/rekursif.go   Heap's algorithm rekursif
+algoritma/formasi.go    menilai susunan dan menyimpan yang terbaik
+algoritma/skenario.go   data skenario terbaik dan terburuk
+algoritma/ukur.go       pengukuran running time
+algoritma/jejak.go      catatan langkah untuk halaman Cara kerja
+data/                   dataset FIFA22 yang sudah diringkas + aturan skor
+server/                 API untuk website
+web/                    kode tampilan (React), hasil build di web/dist
+```
+
+## Tes
+
+```bash
+go test ./...
+```
+
+Yang diperiksa: semua n! susunan muncul tepat sekali, urutan iteratif dan rekursif sama persis, skor terbaik cocok dengan pembanding (pemrograman dinamis), dan skenario terbaik/terburuk benar.
+
+## Mengubah tampilan
+
+Butuh Node.js. Jalankan `go run .` di satu terminal, lalu di terminal lain:
+
+```bash
+cd web
+npm install
+npm run dev
+```
+
+Setelah selesai, `npm run build` memperbarui `web/dist`.
+
+## Data
+
+[FIFA Player Stats Database](https://www.kaggle.com/datasets/bryanb/fifa-player-stats-database) (Kaggle, bryanb), berkas `FIFA22_official_data.csv`, diringkas dengan `go run ./alat/siapkan-data`. FIFA23 tidak dipakai karena 72% pemainnya hanya tercatat sebagai cadangan (`SUB`/`RES`), tanpa posisi asli.
