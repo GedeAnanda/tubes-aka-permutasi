@@ -1,6 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ambil, angka } from './bantu.js'
+import { pasangGulir } from './gulir.js'
+import { Judul } from './Gerak.jsx'
+import Pembuka from './Pembuka.jsx'
 import Papan from './Papan.jsx'
+import Lipat from './Lipat.jsx'
 import CaraKerja from './CaraKerja.jsx'
 import AduCepat from './AduCepat.jsx'
 import Analisis from './Analisis.jsx'
@@ -19,6 +23,26 @@ export default function App() {
   const [formasi, setFormasi] = useState('4-3-3')
   const [tim, setTim] = useState(null)
   const [hasil, setHasil] = useState(bacaSimpanan)
+  const [siap, setSiap] = useState(false)
+  const [mulai, setMulai] = useState(false)
+  const atas = useRef(null)
+
+  useEffect(pasangGulir, [])
+
+  // menu menyingkir saat turun, kembali saat naik
+  useEffect(() => {
+    let lama = scrollY
+    const gulir = () => {
+      const y = scrollY
+      const a = atas.current
+      if (!a || Math.abs(y - lama) < 6) return
+      a.toggleAttribute('data-sembunyi', y > lama && y > 120)
+      a.toggleAttribute('data-padat', y > innerHeight * 0.6)
+      lama = y
+    }
+    addEventListener('scroll', gulir, { passive: true })
+    return () => removeEventListener('scroll', gulir)
+  }, [])
 
   useEffect(() => {
     ambil('info').then((i) => { setInfo(i); setKlub(i.klub[0].nama) }).catch((e) => setGalat(e.message))
@@ -41,18 +65,20 @@ export default function App() {
   return (
     <>
       <a className="lompat" href="#cara-kerja">Lewati ke cara kerja</a>
-      <header className="atas">
+      <Pembuka siap={siap} buka={() => setMulai(true)} />
+      <header className="atas" ref={atas}>
         <a className="merek" href="#papan"><img src="/ikon.svg" alt="" width="32" height="32" />Papan Formasi</a>
         <nav aria-label="Bagian halaman">{MENU.map(([id, nama]) => <a key={id} href={`#${id}`}>{nama}</a>)}</nav>
       </header>
       <main>
-        <Papan info={info} tim={tim} klub={klub} setKlub={setKlub} formasi={formasi} setFormasi={setFormasi} />
+        <Papan info={info} tim={tim} klub={klub} setKlub={setKlub} formasi={formasi} setFormasi={setFormasi} mulai={mulai} siap={() => setSiap(true)} />
+        <Lipat />
         <CaraKerja info={info} tim={tim} />
         <AduCepat info={info} klub={klub} formasi={formasi} hasil={hasil} setHasil={simpanHasil} />
         <Analisis info={info} hasil={hasil} />
       </main>
       <footer className="kaki">
-        <p className="kaki-besar" aria-hidden="true">n · n!</p>
+        <Judul sebagai="p" kelas="kaki-besar" baris={[{ teks: 'n · n!', asli: true }]} />
         <p><strong>Tugas Besar Analisis Kompleksitas Algoritma 2026/2027.</strong> Topik 80, Generate Permutasi/Kombinasi.</p>
         {info && <p>Data: {info.sumber} dari FIFA Player Stats Database (Kaggle, bryanb), {angka(info.banyakPemain)} pemain. Algoritma dan pengukuran memakai {info.mesin.go.replace('go', 'Go ')} di {info.mesin.os}/{info.mesin.arsitektur}.</p>}
       </footer>

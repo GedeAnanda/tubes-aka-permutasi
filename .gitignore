@@ -3,3 +3,4 @@ node_modules/
 *.log
 /tubes-aka
 # web/dist sengaja ikut disimpan, supaya "go run ." langsung jalan tanpa npm
+.vercel

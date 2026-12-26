@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ambil, angka, faktorial, gerakKurang, waktu } from './bantu.js'
 import { Lapangan } from './lapangan3d.js'
-import { Hitung } from './Gerak.jsx'
+import { Hitung, Judul, Tombol } from './Gerak.jsx'
+import { keGulir, lembut, useAdegan } from './gulir.js'
 import { PilihKlub, Segmen } from './Pilihan.jsx'
 
 const urut = (n) => Array.from({ length: n }, (_, i) => i)
@@ -24,8 +25,13 @@ function* tukarHeap(n) {
   }
 }
 
-export default function Papan({ info, tim, klub, setKlub, formasi, setFormasi }) {
+// Layar yang cukup besar untuk adegan kamera terbang menjauh dari stadion.
+const TERBANG = '(min-width: 901px) and (min-height: 640px) and (prefers-reduced-motion: no-preference)'
+
+export default function Papan({ info, tim, klub, setKlub, formasi, setFormasi, mulai, siap }) {
   const [n, setN] = useState(11)
+  const terkini = useRef(n)
+  terkini.current = n
   const [cara, setCara] = useState('keduanya')
   const [sibuk, setSibuk] = useState(false)
   const [hasil, setHasil] = useState(null)
@@ -34,7 +40,21 @@ export default function Papan({ info, tim, klub, setKlub, formasi, setFormasi })
   const label = useRef(null)
   const lap = useRef(null)
   const [tanpa3d, setTanpa3d] = useState(false)
-  const pertama = useRef(true)
+  const luar = useRef(null)
+  const bawah = useRef(null)
+  const buka = useRef(false)
+
+  // digulir: judul dan kendali menyingkir, kamera naik sampai stadion tinggal satu titik
+  useAdegan(luar, (P) => {
+    const bisa = matchMedia(TERBANG).matches
+    const p = bisa ? P : 0
+    lap.current?.setNaik(p)
+    const pergi = lembut(0.02, 0.26, p)
+    bawah.current.style.transform = pergi ? `translate3d(0, ${pergi * 70}%, 0)` : ''
+    bawah.current.style.opacity = 1 - pergi
+    luar.current.style.setProperty('--ada', 1 - pergi)
+    bawah.current.style.visibility = pergi > 0.99 ? 'hidden' : ''
+  }, { akhir: 'bottom bottom+=20%' })
 
   useEffect(() => {
     try {
@@ -42,6 +62,7 @@ export default function Papan({ info, tim, klub, setKlub, formasi, setFormasi })
     } catch (e) {
       console.error(e)
       setTanpa3d(true)
+      siap()
     }
     return () => { lap.current?.buang(); lap.current = null }
   }, [])
@@ -51,19 +72,25 @@ export default function Papan({ info, tim, klub, setKlub, formasi, setFormasi })
     setGalat('')
     if (!tim) return
     let batal = false
-    let nanti
-    // nomor punggung digambar dengan Anybody, jadi tunggu hurufnya siap
-    document.fonts.load('900 88px "Anybody Variable"').finally(() => {
+    // nomor punggung digambar dengan huruf judul, jadi tunggu hurufnya siap
+    document.fonts.load('900 88px "Sofia Sans Extra Condensed Variable"').finally(() => {
       const l = lap.current
       if (batal || !l) return
-      l.buka()
       l.nilai = tim.nilai
       l.setTim(tim.pemain, tim.slot, n, urut(n))
-      // koreo pertama menunggu lampu menyala dan kamera turun
-      nanti = setTimeout(() => { pertama.current = false; l.koreo(angka(faktorial(n))) }, pertama.current && !gerakKurang() ? 2100 : 0)
+      if (buka.current || gerakKurang()) l.koreo(angka(faktorial(n)))
+      if (!buka.current) { l.hangatkan(); siap() }
     })
-    return () => { batal = true; clearTimeout(nanti) }
+    return () => { batal = true }
   }, [tim, n])
+
+  useEffect(() => {
+    if (!mulai) return
+    lap.current?.buka()
+    // koreo pertama menunggu lampu menyala dan kamera turun
+    const nanti = setTimeout(() => { buka.current = true; lap.current?.koreo(angka(faktorial(terkini.current))) }, gerakKurang() ? 0 : 2100)
+    return () => clearTimeout(nanti)
+  }, [mulai])
 
   useEffect(() => { lap.current?.setWarna(cara) }, [cara])
 
@@ -80,11 +107,11 @@ export default function Papan({ info, tim, klub, setKlub, formasi, setFormasi })
     let jalan = true
     lap.current?.mulaiCari()
     // di HP tombolnya ada di bawah stadion, jadi layarnya dibawa naik dulu
-    if (wadah.current.getBoundingClientRect().bottom < innerHeight * 0.5) wadah.current.scrollIntoView({ behavior: gerakKurang() ? 'auto' : 'smooth' })
+    if (scrollY > 4 && (matchMedia(TERBANG).matches || wadah.current.getBoundingClientRect().bottom < innerHeight * 0.5)) keGulir(0)
     // penonton menghitung susunan selama pencarian berlangsung
-    const mulai = performance.now()
+    const sejak = performance.now()
     const total = faktorial(n)
-    const hitung = setInterval(() => lap.current?.koreo(angka(Math.floor(total * Math.min(0.999, 1 - Math.exp((mulai - performance.now()) / 700)))), { langsung: true }), 70)
+    const hitung = setInterval(() => lap.current?.koreo(angka(Math.floor(total * Math.min(0.999, 1 - Math.exp((sejak - performance.now()) / 700)))), { langsung: true }), 70)
     const putar = (async () => {
       if (gerakKurang()) return
       let k = 0
@@ -124,16 +151,17 @@ export default function Papan({ info, tim, klub, setKlub, formasi, setFormasi })
 
   const skor = terbaik?.skor ?? skorAwal ?? 0
   return (
-    <section className="papan" id="papan">
+    <section className="papan-luar" id="papan" ref={luar} data-buka={mulai || undefined}>
+    <div className="papan">
       <div className="panggung">
         <div className="kanvas" ref={wadah} role="img" aria-label={`Stadion 3D dengan ${n} pemain ${klub} dalam formasi ${formasi}. Penonton membentuk angka ${angka(faktorial(n))}.`} />
         <div className="label" ref={label} aria-hidden="true" />
         {tanpa3d && <p className="tanpa-3d">Browser ini tidak bisa menampilkan stadion 3D. Pencarian dan pengukurannya tetap jalan.</p>}
       </div>
 
-      <div className="papan-bawah">
+      <div className="papan-bawah" ref={bawah}>
         <div className="papan-judul">
-          <h1><span className="baris-judul"><span>Siapa main <br />di mana?</span></span></h1>
+          <Judul sebagai="h1" baris={['Siapa main', 'di mana?']} buka={mulai} />
           <div className="papan-kanan">
             <div className="siaran">
               <div className="siaran-skor" data-naik={(terbaik && terbaik.skor > hasil.skorAwal) || undefined}>
@@ -163,9 +191,10 @@ export default function Papan({ info, tim, klub, setKlub, formasi, setFormasi })
         </div>
         <Segmen judul="Algoritma" kelas="cara" nilai={cara} mati={sibuk} ubah={(c) => { setCara(c); if (hasil) ulangi() }}
           pilihan={[['iteratif', 'Iteratif'], ['rekursif', 'Rekursif'], ['keduanya', 'Keduanya']]} />
-        <button className="tombol utama" disabled={sibuk || !tim}>{sibuk ? 'Mencari…' : 'Cari formasi terbaik'}</button>
+        <Tombol kelas="utama" disabled={sibuk || !tim}>{sibuk ? 'Mencari…' : 'Cari formasi terbaik'}</Tombol>
         </form>
       </div>
+    </div>
     </section>
   )
 }

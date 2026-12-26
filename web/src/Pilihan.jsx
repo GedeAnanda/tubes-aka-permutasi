@@ -1,13 +1,27 @@
-import { useEffect, useId, useMemo, useRef, useState } from 'react'
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { desimal } from './bantu.js'
 
 // Sekelompok pilihan yang hanya boleh satu aktif.
 export function Segmen({ judul, nilai, ubah, pilihan, mati, kelas = '' }) {
   const id = useId()
+  const ruang = useRef(null)
+  const tanda = useRef(null)
+  // penanda pilihan bergeser ke pilihan yang aktif
+  useLayoutEffect(() => {
+    const taruh = () => {
+      const el = ruang.current?.querySelector('input:checked')?.parentElement
+      if (el) tanda.current.style.transform = `translateX(${el.offsetLeft}px) scaleX(${el.offsetWidth / 100})`
+    }
+    taruh()
+    const p = new ResizeObserver(taruh)
+    p.observe(ruang.current)
+    return () => p.disconnect()
+  }, [nilai, pilihan.length])
   return (
     <fieldset className={`segmen ${kelas}`} disabled={mati}>
       <legend>{judul}</legend>
-      <div>
+      <div ref={ruang} data-nilai={nilai}>
+        <i className="penanda" ref={tanda} aria-hidden="true" />
         {pilihan.map(([v, teks]) => (
           <label key={v} data-nilai={v}>
             <input type="radio" name={id} checked={nilai === v} onChange={() => ubah(v)} />
@@ -63,7 +77,7 @@ export function PilihKlub({ klub, daftar, ubah, mati }) {
         onChange={(e) => { setBuka(true); setCari(e.target.value); setAktif(0) }}
       />
       {buka && (
-        <ul id={`${id}-daftar`} role="listbox" ref={list} aria-label="Daftar klub">
+        <ul id={`${id}-daftar`} role="listbox" ref={list} data-lenis-prevent aria-label="Daftar klub">
           {cocok.map((k, i) => (
             <li key={k.nama} id={`${id}-${i}`} role="option" aria-selected={k.nama === klub} data-aktif={i === aktif || undefined}
               onPointerMove={() => i !== aktif && setAktif(i)} onClick={() => pilih(k)}>

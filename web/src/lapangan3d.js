@@ -46,6 +46,8 @@ export class Lapangan {
     this.nyala = [0, 0, 0, 0]
     // buka: 0 = pandangan udara, 1 = pandangan siaran. dekat: maju saat hasil ditemukan.
     this.kam = { buka: this.diam ? 1 : 0, dekat: 0, putar: 0 }
+    // naik: 0 = pandangan siaran, 1 = kamera sejauh stadion tinggal satu titik
+    this.naik = 0
 
     this.r = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' })
     this.r.setPixelRatio(Math.min(devicePixelRatio, 1.75))
@@ -91,11 +93,27 @@ export class Lapangan {
     if (this.diam) this.nyala.fill(1)
   }
 
+  // Menyusun shader dan tekstur selagi layar pembuka masih menutup.
+  hangatkan() {
+    this.r.compile(this.adegan, this.kamera)
+    this.gambar(performance.now())
+  }
+
+  jatuhkan(tunda) {
+    if (this.diam) return
+    this.susunan.forEach((p, s) => {
+      const ke = tempat(this.slot[s])
+      const g = this.bidak[p].g
+      g.position.set(ke.x, 46, ke.z)
+      this.gerak.set(p, { mulai: performance.now() + tunda + s * 55, lama: 560, dari: g.position.clone(), ke, jatuh: true })
+    })
+  }
+
   // Lampu menyala satu per satu, kamera turun dari udara ke tribun.
   buka() {
     if (this.diam || this.dibuka) return
     this.dibuka = true
-    this.gambar(performance.now()) // siapkan shader dulu supaya intro tidak tersendat
+    if (this.susunan) this.jatuhkan(2300)
     const tl = gsap.timeline()
     this.nyala.forEach((_, i) => {
       const o = { v: 0 }
@@ -165,7 +183,7 @@ export class Lapangan {
     const c = k.getContext('2d')
     c.fillStyle = '#062f33'
     c.fillRect(0, 0, 2048, 64)
-    c.font = '800 46px "Anybody Variable", sans-serif'
+    c.font = '800 46px "Sofia Sans Extra Condensed Variable", sans-serif'
     c.textBaseline = 'middle'
     const isi = [['HEAP’S ALGORITHM', '#fff'], ['ITERATIF', '#86a8ff'], ['O(N · N!)', '#ffcf3f'], ['REKURSIF', '#ff8f6b'], ['11 PEMAIN', '#fff'], ['O(N · N!)', '#ffcf3f']]
     const lebar = isi.map(([s]) => c.measureText(s).width)
@@ -285,7 +303,8 @@ export class Lapangan {
   }
 
   buatKota() {
-    const tanah = new THREE.Mesh(new THREE.CircleGeometry(900, 48), new THREE.MeshBasicMaterial({ color: '#032023' }))
+    const tanah = new THREE.Mesh(new THREE.CircleGeometry(900, 48), new THREE.MeshBasicMaterial({ color: '#010c0e', toneMapped: false, fog: false }))
+    this.tanah = tanah.material
     tanah.rotation.x = -Math.PI / 2
     tanah.position.y = -4
     this.adegan.add(tanah)
@@ -393,7 +412,7 @@ export class Lapangan {
     k.width = k.height = 128
     const c = k.getContext('2d')
     c.fillStyle = gelap ? '#0c2f33' : '#fff'
-    c.font = '900 88px "Anybody Variable", sans-serif'
+    c.font = '900 88px "Sofia Sans Extra Condensed Variable", sans-serif'
     c.textAlign = 'center'
     c.textBaseline = 'middle'
     c.fillText(nomor, 64, 70, 118)
@@ -447,16 +466,8 @@ export class Lapangan {
       return { g, label }
     })
     this.susunan = susunan.slice()
-    const tunda = this.dibuka && this.kam.buka < 0.5 ? 2300 : 0
-    this.susunan.forEach((p, s) => {
-      const tujuan = tempat(slot[s])
-      const g = this.bidak[p].g
-      g.position.copy(tujuan)
-      if (!this.diam) {
-        g.position.y = 46
-        this.gerak.set(p, { mulai: performance.now() + tunda + s * 55, lama: 560, dari: g.position.clone(), ke: tujuan, jatuh: true })
-      }
-    })
+    this.susunan.forEach((p, s) => this.bidak[p].g.position.copy(tempat(slot[s])))
+    this.jatuhkan(this.dibuka && this.kam.buka < 0.5 ? 2300 : 0)
     this.taruhBola(0, 0)
     this.tulisLabel()
     this.hadap()
@@ -556,9 +567,15 @@ export class Lapangan {
     const sisa = h - tutup
     // jarak kamera dipilih supaya seluruh lapangan masuk ke bagian yang terlihat
     this.jarak = this.tegak ? Math.max(76 / (tan * this.kamera.aspect * 2) + 40, 150) : Math.max(150 / (tan * this.kamera.aspect * 2) + 40, tutup ? 136 * (h / sisa) : 140)
-    this.kamera.setViewOffset(w, h, 0, this.tegak ? 0 : tutup / 2 - sisa * 0.145, w, h)
+    this.geserY = this.tegak ? 0 : tutup / 2 - sisa * 0.145
+    this.naikLama = null
     this.hadap()
     if (dulu !== this.tegak && this.teksKoreo) this.koreo(...this.teksKoreo)
+    this.minta()
+  }
+
+  setNaik(v) {
+    this.naik = v
     this.minta()
   }
 
@@ -613,16 +630,33 @@ export class Lapangan {
     const { buka, dekat, putar } = this.kam
     const campur = (a, c) => a + (c - a) * buka
     const rad = Math.PI / 180
-    const angkat = campur(64, this.tegak ? 47 : 29) * rad - this.geser.y * 0.07 - dekat * 0.02
-    const kitar = (this.tegak ? -Math.PI / 2 : 0) + campur(-1.25, 0) + this.geser.x * 0.18 + putar * Math.sin(t / 1500)
-    const jarak = campur(430, this.jarak) * (1 - dekat * 0.1)
+    const naik = this.naik
+    const tegakLurus = halus(Math.min(1, naik * 1.5))
+    const angkat0 = campur(64, this.tegak ? 47 : 29) * rad - this.geser.y * 0.07 - dekat * 0.02
+    const angkat = angkat0 + (89.5 * rad - angkat0) * tegakLurus
+    const kitar = (this.tegak ? -Math.PI / 2 : 0) + campur(-1.25, 0) + this.geser.x * 0.18 + putar * Math.sin(t / 1500) - tegakLurus * 0.55
+    const jarak = campur(430, this.jarak) * (1 - dekat * 0.1) * 46 ** (naik * naik)
     const pusat = this.tegak ? [campur(0, 6), 0, 0] : [0, campur(0, 1), campur(0, -3)]
     this.kamera.position.set(pusat[0] + Math.sin(kitar) * Math.cos(angkat) * jarak, pusat[1] + Math.sin(angkat) * jarak, pusat[2] + Math.cos(kitar) * Math.cos(angkat) * jarak)
     this.kamera.lookAt(...pusat)
+    if (naik !== this.naikLama) {
+      this.naikLama = naik
+      // tanah melebur ke warna langit supaya tepinya tidak terlihat dari jauh
+      this.tanah.color.set('#010c0e').lerp(new THREE.Color(MALAM), Math.min(1, naik / 0.42))
+      const jauh = Math.max(0, jarak - 430)
+      this.kamera.near = Math.max(5, jarak * 0.15)
+      this.kamera.far = 900 + jarak * 1.6
+      this.adegan.fog.near = 260 + jauh * 1.2
+      this.adegan.fog.far = 620 + jauh * 1.6
+      const { clientWidth: w, clientHeight: h } = this.wadah
+      this.kamera.setViewOffset(w, h, 0, this.geserY * (1 - tegakLurus), w, h)
+      this.wadahLabel.style.opacity = Math.max(0, 1 - naik * 7)
+    }
     this.r.render(this.adegan, this.kamera)
     this.tempelLabel()
 
-    if (!this.diam || this.gerak.size) this.minta()
+    // saat stadion sudah tertutup adegan berikutnya, berhenti menggambar
+    if ((!this.diam || this.gerak.size) && naik < 0.999) this.minta()
   }
 
   tempelLabel() {

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import gsap from 'gsap'
 import { angka, gerakKurang, waktu } from './bantu.js'
-import { useTerlihat } from './Gerak.jsx'
+import { HurufN, useTerlihat } from './Gerak.jsx'
 
 const LAMA = 3.6 // detik, untuk yang paling lambat
 
@@ -52,7 +52,7 @@ export default function Ulangan({ baris }) {
   return (
     <figure className="ulangan" ref={ref}>
       <figcaption>
-        <h3>Tayangan ulang, n = {b.n}</h3>
+        <h3><HurufN teks={`Tayangan ulang, n = ${b.n}`} /></h3>
         <p>{kali >= 1 ? `Diperlambat ${angka(kali > 100 ? Math.round(kali / 10) * 10 : Math.round(kali))} kali` : 'Dipercepat'}, perbandingan waktunya asli dari hasil ukur.</p>
         <button className="tautan" onClick={putar} disabled={main}>Putar lagi</button>
       </figcaption>

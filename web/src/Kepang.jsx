@@ -4,12 +4,12 @@ import { faktorial, namaPendek } from './bantu.js'
 export const WARNA_PEMAIN = ['#ffcf3f', '#17936a', '#ff8fc4', '#a884ff', '#eef6f2']
 const KIRI = 84
 const KANAN = 22
-const JARAK = 38 // tinggi satu posisi
-const PITA = 26 // tinggi satu baris ingatan
 
 // Kepang: satu garis untuk satu pemain, satu kolom untuk satu susunan. Di
 // bawahnya isi larik c dan tumpukan rekursi pada kolom yang sama.
-export default function Kepang({ jejak, n, k, pindah, pemain, slot, ikuti }) {
+export default function Kepang({ jejak, n, k, pindah, pemain, slot, ikuti, rapat }) {
+  const JARAK = rapat ? 31 : 40 // tinggi satu posisi
+  const PITA = rapat ? 21 : 26 // tinggi satu baris ingatan
   const ruang = useRef(null)
   const [lebar, setLebar] = useState(1000)
   useLayoutEffect(() => {
@@ -40,7 +40,7 @@ export default function Kepang({ jejak, n, k, pindah, pemain, slot, ikuti }) {
       }
       return `${d}H${W - KANAN}`
     })
-  }, [jejak, n, W])
+  }, [jejak, n, W, JARAK])
 
   // Isi c setelah susunan ke-i selesai: indeks loop pada tingkat yang sama di rekursi.
   const pitaC = useMemo(() => Array.from({ length: n - 1 }, (_, b) => {

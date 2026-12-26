@@ -1,8 +1,7 @@
-import { useId, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { unduh } from './bantu.js'
-import { useTerlihat } from './Gerak.jsx'
+import { HurufN, useTerlihat } from './Gerak.jsx'
 
-const W = 720
 const H = 400
 const T = { atas: 34, kanan: 92, bawah: 46, kiri: 74 }
 
@@ -16,11 +15,18 @@ function tandaLinear(maks) {
 }
 
 // seri: [{ nama, warna, bentuk: 'bulat'|'kotak'|null, putus, titik: [[x, y], ...] }]
-export default function Grafik({ judul, seri, log, format, sumbuY, berkas, xMaks, xMin = 1 }) {
+export default function Grafik({ judul, seri, log, format, sumbuY, berkas, xMaks, xMin = 1, kendali }) {
   const id = useId()
   const svg = useRef(null)
   const [x, setX] = useState(null)
   const [ref, lihat] = useTerlihat(0.3)
+  // bidang gambar mengikuti ruangnya supaya tulisannya tetap terbaca di HP
+  const [W, setW] = useState(720)
+  useEffect(() => {
+    const p = new ResizeObserver(([e]) => { const l = e.contentRect.width; setW(l > 900 ? 1060 : l < 480 ? 460 : 720) })
+    p.observe(ref.current)
+    return () => p.disconnect()
+  }, [])
   const semua = seri.flatMap((s) => s.titik.map((p) => p[1]))
   const bawah = log ? Math.floor(Math.log10(Math.min(...semua))) : 0
   const maks = Math.max(...semua)
@@ -81,7 +87,8 @@ export default function Grafik({ judul, seri, log, format, sumbuY, berkas, xMaks
 
   return (
     <figure className="grafik" ref={ref} data-lihat={lihat || undefined}>
-      <figcaption><h3 id={id}>{judul}</h3><button className="tautan" onClick={simpan}>Unduh PNG</button></figcaption>
+      <figcaption><h3 id={id}><HurufN teks={judul} /></h3><button className="tautan" onClick={simpan}>Unduh PNG</button></figcaption>
+      {kendali}
       <ul className="legenda">{seri.map((s) => (
         <li key={s.nama}><svg width="30" height="12" aria-hidden="true"><path d="M0 6h30" className={`garis ${s.kelas}`} strokeDasharray={s.putus} />{s.bentuk === 'bulat' && <circle cx="15" cy="6" r="4.5" className={`titik ${s.kelas}`} />}{s.bentuk === 'kotak' && <rect x="10.5" y="1.5" width="9" height="9" className={`titik ${s.kelas}`} />}</svg>{s.nama}</li>
       ))}</ul>

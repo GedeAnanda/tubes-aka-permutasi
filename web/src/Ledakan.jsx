@@ -65,14 +65,14 @@ export default function Ledakan() {
   return (
     <div className="ledakan" ref={ref}>
       <div className="ledakan-atas">
-        <h3>Kalau satu susunan satu penonton, {n} pemain butuh {stadion < 1 ? `${angka(faktorial(n))} kursi` : `${angka(banyak)} stadion`}</h3>
+        <h3><b className="tab">{stadion < 1 ? angka(faktorial(n)) : angka(banyak)}</b> {stadion < 1 ? 'kursi' : 'stadion'} untuk {n} pemain</h3>
         <div className="geser">
           <label htmlFor="ledak">Banyak pemain, n = <b className="tab">{n}</b></label>
           <input id="ledak" type="range" min="7" max="13" value={n} onChange={(e) => setN(+e.target.value)} style={{ '--isi': (n - 7) / 6 }} />
         </div>
       </div>
       <div className="ledakan-bidang"><canvas ref={kanvas} role="img" aria-label={`${angka(banyak)} stadion berisi 80.000 kursi`} /></div>
-      <p>{n}! = {angka(faktorial(n))}. Satu oval berisi 80.000 kursi. Tambah satu pemain dan jumlah stadionnya naik {n + 1} kali.</p>
+      <p>Bayangkan satu susunan adalah satu penonton. {n}! = {angka(faktorial(n))}, dan satu oval adalah stadion berisi 80.000 kursi. Tambah satu pemain dan jumlah stadionnya naik {n + 1} kali.</p>
     </div>
   )
 }
