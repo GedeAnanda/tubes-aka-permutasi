@@ -26,27 +26,15 @@ export function useDiLayar(batas = 0.35) {
   return [ref, ada]
 }
 
-// Judul: huruf naik satu per satu dari balik garisnya. Bagian {teks, asli:true}
-// tidak dikapitalkan, dipakai untuk rumus.
-export function Judul({ baris, sebagai: T = 'h2', buka, kelas = '' }) {
+// Judul: kata naik satu per satu dari balik garisnya.
+export function Judul({ teks, sebagai: T = 'h2', buka, kelas = '' }) {
   const [ref, lihat] = useTerlihat(0.4)
-  let ke = 0
-  const rapi = baris.map((b) => [b].flat().map((x) => (typeof x === 'string' ? { teks: x } : x)))
   return (
-    <T ref={ref} className={`judul ${kelas}`} data-lihat={(buka ?? lihat) || undefined} aria-label={rapi.map((b) => b.map((x) => x.teks).join(' ')).join(' ')}>
-      {rapi.map((b, i) => (
-        <span key={i} className="baris-judul" aria-hidden="true">
-          {b.flatMap((x, j) => x.teks.split(' ').map((kata, m) => (
-            <span key={`${j}-${m}`} className={x.asli ? 'kata asli' : 'kata'}>{[...kata].map((h, l) => <i key={l} style={{ '--i': ke++ }}>{h}</i>)}</span>
-          )))}
-        </span>
-      ))}
+    <T ref={ref} className={`judul ${kelas}`} data-lihat={(buka ?? lihat) || undefined} aria-label={teks}>
+      {teks.split(' ').map((kata, i) => <span key={i} className="kata" aria-hidden="true"><i style={{ '--i': i }}>{kata}</i>{' '}</span>)}
     </T>
   )
 }
-
-// Judul kecil ditulis kapital, tetapi variabel n tetap huruf kecil.
-export const HurufN = ({ teks }) => teks.split(/\b(n)\b/).map((x, i) => (i % 2 ? <span key={i} className="asli">{x}</span> : x))
 
 // Isi yang masuk bergiliran. Urutannya lewat ke.
 export function Muncul({ sebagai: T = 'div', ke = 0, className = '', ...sisa }) {

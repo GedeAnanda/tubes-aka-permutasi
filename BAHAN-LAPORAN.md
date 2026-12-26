@@ -105,4 +105,4 @@ Yang berbeda hanya berapa kali rekor disimpan, dan itu kecil dibanding n!. Tidak
 - **Kenapa terbaik dan terburuk sama?** Semua susunan tetap dicoba, tidak ada kondisi berhenti lebih awal.
 - **Kenapa n maksimal 11?** Satu tim punya 11 posisi, dan n = 15 saja sudah butuh hitungan jam.
 - **Dari mana tahu hasilnya benar?** `go test ./...` memeriksa semua n! susunan muncul tepat sekali, dan skor terbaiknya dibandingkan dengan pemrograman dinamis.
-- **Apakah lapangan 3D memengaruhi waktu?** Tidak dihitung: waktunya diukur di dalam program Go, bukan di browser. Selama Adu cepat, stadion 3D juga berhenti digambar karena berada di luar layar.
+- **Apakah lapangan 3D memengaruhi waktu?** Tidak dihitung: waktunya diukur di dalam program Go, bukan di browser. Selama Adu cepat mengukur, stadion 3D juga berhenti digambar, lalu jalan lagi untuk memutar balapannya.

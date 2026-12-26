@@ -91,7 +91,7 @@ export default function Kepang({ jejak, n, k, pindah, pemain, slot, ikuti, rapat
         <text className="nama-pita" x="0" y={yR - 14}>Rekursif, tumpukan pemanggilan</text>
         {pitaR.map((b, i) => <g key={b.besar}><text className="nama-rel" x="0" y={yR + i * PITA + 16}>heap({b.besar})</text>{potongan(b.potong, yR + i * PITA, 'rekursif')}</g>)}
 
-        <line className="jarum" x1={px(k)} x2={px(k)} y1="4" y2={H} />
+        <line className="jarum" x1={px(k)} x2={px(k)} y1="4" y2={py(n - 1) + 24} />
         {a.map((p, s) => (
           <g key={p} className="bulatan" style={{ transform: `translate(${px(k)}px, ${py(s)}px)` }} data-lain={(ikuti !== null && ikuti !== p) || undefined}>
             <circle r="13" fill={WARNA_PEMAIN[p]} /><text y="4.5" className={p === 1 ? 'muda' : undefined}>{pemain?.[p]?.nomor || p + 1}</text>

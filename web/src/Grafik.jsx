@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { unduh } from './bantu.js'
-import { HurufN, useTerlihat } from './Gerak.jsx'
+import { useTerlihat } from './Gerak.jsx'
 
 const H = 400
 const T = { atas: 34, kanan: 92, bawah: 46, kiri: 74 }
@@ -87,11 +87,10 @@ export default function Grafik({ judul, seri, log, format, sumbuY, berkas, xMaks
 
   return (
     <figure className="grafik" ref={ref} data-lihat={lihat || undefined}>
-      <figcaption><h3 id={id}><HurufN teks={judul} /></h3><button className="tautan" onClick={simpan}>Unduh PNG</button></figcaption>
-      {kendali}
-      <ul className="legenda">{seri.map((s) => (
+      <figcaption><h3 id={id}>{judul}</h3><button className="tautan" onClick={simpan}>Unduh PNG</button></figcaption>
+      <div className="grafik-atas">{kendali}<ul className="legenda">{seri.map((s) => (
         <li key={s.nama}><svg width="30" height="12" aria-hidden="true"><path d="M0 6h30" className={`garis ${s.kelas}`} strokeDasharray={s.putus} />{s.bentuk === 'bulat' && <circle cx="15" cy="6" r="4.5" className={`titik ${s.kelas}`} />}{s.bentuk === 'kotak' && <rect x="10.5" y="1.5" width="9" height="9" className={`titik ${s.kelas}`} />}</svg>{s.nama}</li>
-      ))}</ul>
+      ))}</ul></div>
       <div className="bidang">
         <svg ref={svg} viewBox={`0 0 ${W} ${H}`} role="img" aria-labelledby={id} tabIndex="0" onPointerMove={cari} onPointerDown={cari} onPointerLeave={() => setX(null)} onKeyDown={tombol} onBlur={() => setX(null)}>
           {tanda.map((v) => <g key={v}><line className="kisi" x1={T.kiri} x2={W - T.kanan} y1={sy(v)} y2={sy(v)} /><text className="tanda" x={T.kiri - 10} y={sy(v) + 4} textAnchor="end">{format(v)}</text></g>)}

@@ -4,7 +4,7 @@ import { angka, faktorial, gerakKurang } from './bantu.js'
 import { kunciGulir } from './gulir.js'
 
 // Layar pembuka: faktorial dihitung dari 1! sampai 11! selama data dan huruf
-// dimuat, lalu layarnya terbelah dan stadion terlihat.
+// dimuat, lalu layarnya terangkat dan stadion terlihat.
 export default function Pembuka({ siap, buka }) {
   const ref = useRef(null)
   const [n, setN] = useState(1)
@@ -23,11 +23,9 @@ export default function Pembuka({ siap, buka }) {
     if (gerakKurang()) { buka(); setSelesai(true); return }
     const q = gsap.utils.selector(ref)
     const tl = gsap.timeline({ delay: 0.25 })
-      .to(q('.pembuka-angka span'), { yPercent: -110, duration: 0.6, ease: 'power4.in' })
-      .to(q('.pembuka-ket'), { opacity: 0, duration: 0.3 }, '<')
-      .call(() => { buka(); kunciGulir(false) }, null, '>-0.05')
-      .to(q('.daun.kiri'), { xPercent: -101, duration: 1.15, ease: 'expo.inOut' }, '<')
-      .to(q('.daun.kanan'), { xPercent: 101, duration: 1.15, ease: 'expo.inOut' }, '<')
+      .to(q('p'), { y: -40, opacity: 0, duration: 0.45, stagger: 0.05, ease: 'power3.in' })
+      .call(() => { buka(); kunciGulir(false) }, null, '>-0.1')
+      .to(ref.current, { clipPath: 'inset(0% 0% 100% 0% round 0px 0px 48px 48px)', duration: 1.2, ease: 'expo.inOut' }, '<')
       .call(() => setSelesai(true))
     return () => tl.kill()
   }, [n, siap])
@@ -35,9 +33,8 @@ export default function Pembuka({ siap, buka }) {
   if (selesai) return null
   return (
     <div className="pembuka" ref={ref} role="status" aria-label="Memuat stadion">
-      <i className="daun kiri" /><i className="daun kanan" />
-      <p className="pembuka-ket" aria-hidden="true">{n} pemain</p>
-      <p className="pembuka-angka" aria-hidden="true"><span>{angka(faktorial(n))}</span></p>
+      <p className="pembuka-angka tab" aria-hidden="true">{angka(faktorial(n))}</p>
+      <p className="pembuka-ket" aria-hidden="true">susunan untuk {n} pemain</p>
     </div>
   )
 }

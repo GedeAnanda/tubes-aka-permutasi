@@ -1,5 +1,11 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { desimal } from './bantu.js'
+import { adaWarna, warnaKlub } from './warnaKlub.js'
+
+const Kaos = ({ klub }) => {
+  const { baju, kedua, celana, pola } = warnaKlub(klub)
+  return <i className="kaos-klub" aria-hidden="true" style={adaWarna(klub) ? { background: `linear-gradient(90deg, ${baju} 50%, ${pola ? kedua : celana} 50%)` } : undefined} />
+}
 
 // Sekelompok pilihan yang hanya boleh satu aktif.
 export function Segmen({ judul, nilai, ubah, pilihan, mati, kelas = '' }) {
@@ -10,7 +16,9 @@ export function Segmen({ judul, nilai, ubah, pilihan, mati, kelas = '' }) {
   useLayoutEffect(() => {
     const taruh = () => {
       const el = ruang.current?.querySelector('input:checked')?.parentElement
-      if (el) tanda.current.style.transform = `translateX(${el.offsetLeft}px) scaleX(${el.offsetWidth / 100})`
+      if (!el) return
+      tanda.current.style.transform = `translateX(${el.offsetLeft}px)`
+      tanda.current.style.width = `${el.offsetWidth}px`
     }
     taruh()
     const p = new ResizeObserver(taruh)
@@ -81,7 +89,7 @@ export function PilihKlub({ klub, daftar, ubah, mati }) {
           {cocok.map((k, i) => (
             <li key={k.nama} id={`${id}-${i}`} role="option" aria-selected={k.nama === klub} data-aktif={i === aktif || undefined}
               onPointerMove={() => i !== aktif && setAktif(i)} onClick={() => pilih(k)}>
-              <span>{k.nama}</span><span title="Rata-rata overall sebelas pemain">{desimal(k.rata, 1)}</span>
+              <Kaos klub={k.nama} /><span>{k.nama}</span><span title="Rata-rata overall sebelas pemain">{desimal(k.rata, 1)}</span>
             </li>
           ))}
           {!cocok.length && <li className="kosong">Tidak ada klub bernama “{cari}”.</li>}

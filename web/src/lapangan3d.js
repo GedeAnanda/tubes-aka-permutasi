@@ -5,13 +5,15 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { gerakKurang, namaPendek } from './bantu.js'
 import { Tribun } from './tribun3d.js'
+import { Kota } from './kota3d.js'
 
 // animasi mengikuti jam, jadi tetap selesai tepat waktu di laptop yang lambat
 gsap.ticker.lagSmoothing(0)
 
 const P = 105
 const L = 68
-const WARNA = { iteratif: '#1d4fe0', rekursif: '#ee4a1e', kiper: '#ffcf3f' }
+const WARNA = { iteratif: '#2f62f5', rekursif: '#ee4a1e' }
+const KUNING = '#ffcf3f'
 const MALAM = '#04282b'
 
 const halus = (t) => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2)
@@ -34,6 +36,57 @@ function gambarCahaya() {
   return new THREE.CanvasTexture(k)
 }
 
+// Kanvas stadion dipakai bergantian oleh papan, kota, dan balapan di adu cepat.
+export const panggung = { lap: null, mengukur: false, pendengar: new Set() }
+export function pasangPanggung(lap) { panggung.lap = lap; panggung.pendengar.forEach((f) => f()) }
+
+const R_LOMBA = 2.1
+const FOV = 32
+const MULAI_X = -46
+const AKHIR_X = P / 2 + 1.4
+
+// Bola sepak klasik: 12 segi lima berwarna dan 20 segi enam putih. Tiap piksel
+// ikut bidang yang paling dekat, garis jahitan ada di antara dua bidang.
+function teksturBola(warna) {
+  const W = 768
+  const T = 384
+  const bidang = []
+  const ico = new THREE.IcosahedronGeometry(1, 0).attributes.position
+  const baru = (v, jarak, lima) => { if (!bidang.some((b) => b.lima === lima && b.v.dot(v) > 0.99)) bidang.push({ v, jarak, lima }) }
+  for (let i = 0; i < ico.count; i += 3) {
+    const [a, b, c] = [0, 1, 2].map((j) => V().fromBufferAttribute(ico, i + j).normalize())
+    for (const v of [a, b, c]) baru(v, 2.32744, true)
+    baru(a.clone().add(b).add(c).normalize(), 2.26728, false)
+  }
+  const k = document.createElement('canvas')
+  k.width = W
+  k.height = T
+  const c = k.getContext('2d')
+  const g = c.createImageData(W, T)
+  const w = new THREE.Color(warna).getRGB({}, THREE.SRGBColorSpace)
+  for (let y = 0; y < T; y++) for (let x = 0; x < W; x++) {
+    const phi = (x / W) * Math.PI * 2
+    const th = (y / T) * Math.PI
+    const p = [-Math.cos(phi) * Math.sin(th), Math.cos(th), Math.sin(phi) * Math.sin(th)]
+    let satu = -9
+    let dua = -9
+    let lima = false
+    for (const { v, jarak, lima: l } of bidang) {
+      const d = (p[0] * v.x + p[1] * v.y + p[2] * v.z) / jarak
+      if (d > satu) { dua = satu; satu = d; lima = l } else if (d > dua) dua = d
+    }
+    const jahit = Math.min(1, (satu - dua) / 0.0055)
+    const isi = lima ? [w.r, w.g, w.b] : [1, 1, 1]
+    for (let n = 0; n < 3; n++) g.data[(y * W + x) * 4 + n] = 255 * isi[n] * (0.45 + 0.55 * jahit)
+    g.data[(y * W + x) * 4 + 3] = 255
+  }
+  c.putImageData(g, 0, 0)
+  const t = new THREE.CanvasTexture(k)
+  t.colorSpace = THREE.SRGBColorSpace
+  t.anisotropy = 8
+  return t
+}
+
 export class Lapangan {
   constructor(wadah, wadahLabel) {
     this.wadah = wadah
@@ -46,8 +99,10 @@ export class Lapangan {
     this.nyala = [0, 0, 0, 0]
     // buka: 0 = pandangan udara, 1 = pandangan siaran. dekat: maju saat hasil ditemukan.
     this.kam = { buka: this.diam ? 1 : 0, dekat: 0, putar: 0 }
-    // naik: 0 = pandangan siaran, 1 = kamera sejauh stadion tinggal satu titik
+    // naik: 0 = pandangan siaran, 1 = melihat stadion dari atas. Setelah itu
+    // kamera menjauh mengikuti banyaknya stadion yang terisi.
     this.naik = 0
+    this.isiKota = { stadion: 0.5, jauh: 0.5, alir: 0 }
 
     this.r = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' })
     this.r.setPixelRatio(Math.min(devicePixelRatio, 1.75))
@@ -64,7 +119,7 @@ export class Lapangan {
     const pm = new THREE.PMREMGenerator(this.r)
     this.adegan.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture
     pm.dispose()
-    this.kamera = new THREE.PerspectiveCamera(32, 1, 5, 900)
+    this.kamera = new THREE.PerspectiveCamera(FOV, 1, 5, 900)
     this.langit = new THREE.HemisphereLight('#bfeee6', '#0d5a38', 0)
     this.adegan.add(this.langit)
 
@@ -79,6 +134,9 @@ export class Lapangan {
     this.buatKertas()
     this.siapkanBentuk()
     this.tribun = new Tribun(this.adegan)
+    this.buatLomba()
+    this.rinci = this.adegan.children.filter((o) => !o.isLight && ![this.tanah, this.kertas, this.lampuKota, this.lomba].includes(o))
+    this.kota = new Kota(this.adegan, MALAM)
 
     this.pengamat = new ResizeObserver(() => this.ukuran())
     this.pengamat.observe(wadah)
@@ -243,7 +301,7 @@ export class Lapangan {
     for (const x of [-1, 1]) for (const z of [-1, 1]) {
       const a = new THREE.Mesh(tiang, new THREE.MeshStandardMaterial({ color: '#fff' }))
       a.position.set((x * P) / 2, 2.5, (z * L) / 2)
-      const b = new THREE.Mesh(kain, new THREE.MeshStandardMaterial({ color: WARNA.kiper, side: THREE.DoubleSide }))
+      const b = new THREE.Mesh(kain, new THREE.MeshStandardMaterial({ color: KUNING, side: THREE.DoubleSide }))
       b.position.set((x * P) / 2, 4.9, (z * L) / 2)
       a.castShadow = b.castShadow = true
       this.adegan.add(a, b)
@@ -304,7 +362,7 @@ export class Lapangan {
 
   buatKota() {
     const tanah = new THREE.Mesh(new THREE.CircleGeometry(900, 48), new THREE.MeshBasicMaterial({ color: '#010c0e', toneMapped: false, fog: false }))
-    this.tanah = tanah.material
+    this.tanah = tanah
     tanah.rotation.x = -Math.PI / 2
     tanah.position.y = -4
     this.adegan.add(tanah)
@@ -326,12 +384,12 @@ export class Lapangan {
     const g = new THREE.BufferGeometry()
     g.setAttribute('position', new THREE.BufferAttribute(p, 3))
     g.setAttribute('color', new THREE.BufferAttribute(w, 3))
-    this.adegan.add(new THREE.Points(g, new THREE.PointsMaterial({ size: 2.4, vertexColors: true, transparent: true, opacity: 0.9, map: gambarCahaya(), blending: THREE.AdditiveBlending, depthWrite: false })))
+    this.lampuKota = new THREE.Points(g, new THREE.PointsMaterial({ size: 2.4, vertexColors: true, transparent: true, opacity: 0.9, map: gambarCahaya(), blending: THREE.AdditiveBlending, depthWrite: false }))
+    this.adegan.add(this.lampuKota)
   }
 
-  buatBola() {
+  bentukBola(r) {
     const g = new THREE.Group()
-    const r = 1.35
     const kulit = new THREE.Mesh(new THREE.SphereGeometry(r, 32, 24), new THREE.MeshPhysicalMaterial({ color: '#fff', roughness: 0.35, clearcoat: 0.6 }))
     kulit.castShadow = true
     g.add(kulit)
@@ -343,14 +401,147 @@ export class Lapangan {
       const kunci = v.toArray().map((a) => a.toFixed(2)).join()
       if (sudah.has(kunci)) continue
       sudah.add(kunci)
-      const m = new THREE.Mesh(new THREE.CircleGeometry(0.48, 5), hitam)
+      const m = new THREE.Mesh(new THREE.CircleGeometry(r * 0.355, 5), hitam)
       m.position.copy(v).multiplyScalar(r * 0.965)
       m.lookAt(v.multiplyScalar(5))
       g.add(m)
     }
-    g.position.set(0, r, 0)
-    this.bola = g
-    this.adegan.add(g)
+    return g
+  }
+
+  buatBola() {
+    this.bola = this.bentukBola(1.35)
+    this.bola.position.set(0, 1.35, 0)
+    this.adegan.add(this.bola)
+  }
+
+  // Dua bola dan jejaknya untuk balapan iteratif lawan rekursif.
+  buatLomba() {
+    this.lomba = new THREE.Group()
+    this.lomba.visible = false
+    this.pelari = Object.fromEntries([['iteratif', -3.5], ['rekursif', 3.5]].map(([c, z]) => {
+      const bola = new THREE.Mesh(new THREE.SphereGeometry(R_LOMBA, 48, 32), new THREE.MeshPhysicalMaterial({ map: teksturBola(WARNA[c]), roughness: 0.32, clearcoat: 0.7 }))
+      bola.castShadow = true
+      const jejak = new THREE.Mesh(new THREE.PlaneGeometry(1, 4.2).rotateX(-Math.PI / 2).translate(0.5, 0, 0), new THREE.ShaderMaterial({
+        transparent: true, depthWrite: false, uniforms: { uWarna: { value: new THREE.Color(WARNA[c]) } },
+        vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+        fragmentShader: 'uniform vec3 uWarna; varying vec2 vUv; void main() { float s = abs(vUv.y - .5) * 2.; float inti = 1. - smoothstep(.0, .5, s); gl_FragColor = vec4(mix(uWarna * 1.15, vec3(1.), inti * inti * .55 * vUv.x), (1. - smoothstep(.72, 1., s)) * mix(.42, .96, vUv.x)); \n#include <colorspace_fragment>\n }',
+      }))
+      jejak.position.set(MULAI_X, 0.09, z)
+      bola.position.set(MULAI_X, R_LOMBA, z)
+      this.lomba.add(bola, jejak)
+      return [c, { bola, jejak, z, u: 0 }]
+    }))
+    this.adegan.add(this.lomba)
+  }
+
+  // u: 0 = garis mulai, 1 = masuk gawang.
+  setPelari(cara, u) {
+    const p = this.pelari[cara]
+    const x = MULAI_X + (AKHIR_X - MULAI_X) * u
+    p.bola.rotateOnWorldAxis(V(0, 0, -1), (x - p.bola.position.x) / R_LOMBA)
+    p.bola.position.x = x
+    p.jejak.scale.x = Math.max(0.001, x - MULAI_X)
+    p.u = u
+    this.r.shadowMap.needsUpdate = true
+    this.minta()
+  }
+
+  // Panel adu cepat meminjam kanvas. Papan dan kota mendapatkannya lagi lewat kembalikan().
+  pinjam(wadah) {
+    if (this.balap) return
+    this.asal = this.wadah
+    this.balap = { babak: 'siap', kam: null }
+    this.tahan = panggung.mengukur
+    for (const c of Object.keys(this.pelari)) this.setPelari(c, 0)
+    this.hitungLomba(this.teksLomba ?? 'KICKOFF')
+    this.lomba.visible = true
+    for (const o of this.rinci) o.visible = true
+    for (const b of this.bidak) b.g.visible = false
+    this.bola.visible = this.lampuKota.visible = false
+    for (const o of this.kota.semua) o.visible = false
+    this.tanah.material.color.set('#010c0e')
+    this.adegan.fog.near = 260
+    this.adegan.fog.far = 620
+    this.kamera.clearViewOffset()
+    this.r.shadowMap.needsUpdate = true
+    this.pindah(wadah, true)
+  }
+
+  kembalikan() {
+    if (!this.balap) return
+    this.balap = null
+    this.tahan = false
+    this.lomba.visible = this.kertas.visible = false
+    this.tribun.sorak(0)
+    this.kamera.fov = FOV
+    this.pindah(this.asal, true)
+    this.naikLama = null
+    this.r.shadowMap.needsUpdate = true
+    if (this.teksKoreo) this.koreo(this.teksKoreo[0], { ...this.teksKoreo[1], langsung: true })
+  }
+
+  // babak: siap (di garis mulai), lari, usai (pemenang tampil di tribun)
+  setBabak(babak, juara) {
+    if (!this.balap) return
+    this.balap.babak = babak
+    if (babak === 'usai') {
+      this.tribun.koreo(juara ? juara.toUpperCase() : 'SERI', { latar: juara ? WARNA[juara] : KUNING, warna: juara ? '#ffffff' : '#062f33', langsung: this.diam })
+      if (!this.diam) this.pesta()
+    } else {
+      gsap.killTweensOf(this.uKertas)
+      this.kertas.visible = false
+      this.tribun.sorak(babak === 'lari' ? 0.35 : 0)
+    }
+    this.minta()
+  }
+
+  pesta() {
+    this.kertas.visible = true
+    this.tribun.sorak(1)
+    gsap.fromTo(this.uKertas, { value: 0 }, { value: 6.4, duration: 6.4, ease: 'none', onComplete: () => { this.kertas.visible = false; this.tribun.sorak(0) } })
+  }
+
+  hitungLomba(teks) {
+    this.teksLomba = teks
+    if (!this.balap) return
+    this.tribun.koreo(teks, { langsung: true })
+    this.minta()
+  }
+
+  // Kamera balapan: rendah di belakang bola, ikut dari samping, lalu mundur
+  // memperlihatkan gawang dan nama pemenang di tribun.
+  kameraBalap(t) {
+    const { babak } = this.balap
+    const { iteratif: i, rekursif: r } = this.pelari
+    const x = (i.bola.position.x + r.bola.position.x) / 2
+    const beda = Math.abs(i.bola.position.x - r.bola.position.x)
+    // panel sempit di HP: sudut pandang dilebarkan, kamera tetap di dalam stadion
+    const s = Math.min(1, Math.max(0, 2.1 - this.kamera.aspect))
+    const lebur = (a, b) => a + (b - a) * s
+    const ayun = this.diam ? 0 : Math.sin(t / 2600)
+    const jauh = 1 + beda / lebur(60, 110)
+    const maju = Math.max(i.u, r.u)
+    const [p, l] = babak === 'usai'
+      ? [V(lebur(12, -1) + ayun * lebur(5, 0.6), lebur(25, 20), lebur(60, 53)), V(lebur(14, -1), lebur(6, 9), lebur(-20, -30))]
+      : maju < 0.02
+        ? [V(MULAI_X - 6, 5.5 + ayun, lebur(19, 17)), V(MULAI_X + 11, 4.2, -6)]
+        : [V(x - lebur(17 + maju * 5, 8), (11 + maju * 3) * jauh, lebur(34, 27) * jauh), V(x + lebur(6 - maju * 13, 5 - maju * 3), lebur(5.4, 6), -4 - maju * 10)]
+    this.kamera.fov = lebur(FOV, 58)
+    const k = this.balap.kam
+    if (!k || this.diam) this.balap.kam = { p, l, t }
+    else {
+      const dt = Math.min(0.05, (t - k.t) / 1000)
+      const ikut = 1 - Math.exp(-dt * (babak === 'usai' ? 1.9 : 3.4))
+      k.p.lerp(p, ikut)
+      k.l.lerp(l, ikut)
+      k.t = t
+    }
+    this.kamera.near = 2
+    this.kamera.far = 900
+    this.kamera.position.copy(this.balap.kam.p)
+    this.kamera.lookAt(this.balap.kam.l)
+    this.kamera.updateProjectionMatrix()
   }
 
   // Kertas warna-warni saat formasi terbaik ditemukan.
@@ -395,27 +586,79 @@ export class Lapangan {
     const badan = putar([[0.01, 4.1], [1.02, 4.12], [1.12, 4.7], [1.3, 6.1], [1.36, 6.9], [1.05, 7.5], [0.45, 7.75], [0.01, 7.78]]).scale(1.12, 1, 0.72)
     const celana = putar([[0.01, 2.95], [1.16, 2.98], [1.18, 3.4], [1.06, 4.2], [0.01, 4.24]]).scale(1.1, 1, 0.76)
     const kapsul = (r, t) => new THREE.CapsuleGeometry(r, t, 6, 14)
+    // Baju, celana, dan kaus kaki memakai satu tekstur: 3/4 kiri untuk badan,
+    // sisanya lengan, celana, dan kaus kaki.
+    badan.rotateY(Math.PI)
+    const peta = (g, f) => { const a = g.attributes.uv; for (let i = 0; i < a.count; i++) a.setXY(i, ...f(a.getX(i), a.getY(i))); return g }
+    peta(badan, (x, y) => [0.004 + x * 0.742, y])
+    const titik = (x, y) => (g) => peta(g, () => [x, y])
+    const lengan = titik(0.81, 0.5)
+    const kaki = titik(0.94, 0.25)
+    titik(0.94, 0.75)(celana)
     this.bentuk = {
       alas: new THREE.LatheGeometry([[0, 0], [2.5, 0], [2.62, 0.18], [2.6, 0.42], [2.2, 0.85], [1.35, 1.12], [0, 1.18]].map(([x, y]) => new THREE.Vector2(x, y)), 48),
-      bawah: mergeGeometries([pasang(kapsul(0.42, 1.7), [-0.56, 2.1, 0], -0.05), pasang(kapsul(0.42, 1.7), [0.56, 2.1, 0], 0.05), celana]),
-      baju: mergeGeometries([badan, pasang(kapsul(0.4, 0.75), [-1.62, 6.7, 0], -0.42), pasang(kapsul(0.4, 0.75), [1.62, 6.7, 0], 0.42)]),
+      bawah: mergeGeometries([kaki(pasang(kapsul(0.42, 1.7), [-0.56, 2.1, 0], -0.05)), kaki(pasang(kapsul(0.42, 1.7), [0.56, 2.1, 0], 0.05)), celana]),
+      baju: mergeGeometries([badan, lengan(pasang(kapsul(0.4, 0.75), [-1.62, 6.7, 0], -0.42)), lengan(pasang(kapsul(0.4, 0.75), [1.62, 6.7, 0], 0.42))]),
       kulit: mergeGeometries([pasang(kapsul(0.33, 1.75), [-1.98, 5.55, 0.12], -0.26), pasang(kapsul(0.33, 1.75), [1.98, 5.55, 0.12], 0.26), pasang(new THREE.SphereGeometry(0.92, 28, 20), [0, 8.75, 0])]),
       rambut: pasang(new THREE.SphereGeometry(0.98, 28, 14, 0, Math.PI * 2, 0, Math.PI * 0.46), [0, 8.84, -0.08], 0, -0.24),
       nomor: pasang(new THREE.CylinderGeometry(1.44, 1.3, 2.1, 20, 1, true, -0.62, 1.24).scale(1.12, 1, 0.76), [0, 6.05, 0.02]),
     }
     const cat = (color, roughness = 0.36) => new THREE.MeshPhysicalMaterial({ color, roughness, clearcoat: 0.55, clearcoatRoughness: 0.28, envMapIntensity: 0.55 })
-    this.bahan = { baju: cat(WARNA.iteratif), kiper: cat(WARNA.kiper), putih: cat('#fbfbf7'), kayu: cat('#e2b488', 0.5), rambut: cat('#35231a', 0.6), gelap: cat('#0c2f33') }
+    this.bahan = { baju: cat('#fff'), kiper: cat('#fff'), putih: cat('#fbfbf7'), kayu: cat('#e2b488', 0.5), rambut: cat('#35231a', 0.6), gelap: cat('#0c2f33') }
   }
 
-  bahanNomor(nomor, gelap) {
+  // Tekstur baju: pola di badan, lalu petak lengan, celana, dan kaus kaki.
+  gambarBaju({ baju, pola, kedua, celana }) {
+    const k = document.createElement('canvas')
+    k.width = 1024
+    k.height = 256
+    const c = k.getContext('2d')
+    const W = 768
+    const kotak = (w, x, y, a, b) => { c.fillStyle = w; c.fillRect(x, y, a, b) }
+    kotak(baju, 0, 0, 1024, 256)
+    // punggung ada di x = W / 2, dada di kedua ujungnya
+    if (pola === 'garis') for (let i = 0; i < 6; i++) kotak(kedua, W / 24 + (i * W) / 6, 0, W / 12, 256)
+    if (pola === 'datar') for (let i = 0; i < 5; i++) kotak(kedua, 0, 26 + i * 48, W, 24)
+    if (pola === 'pita') kotak(kedua, 0, 96, W, 62)
+    if (pola === 'belah') { kotak(kedua, W / 2, 0, W / 2, 256) }
+    if (pola === 'tengah') { kotak(kedua, W / 2 - 62, 0, 124, 256); kotak(kedua, 0, 0, 62, 256); kotak(kedua, W - 62, 0, 62, 256) }
+    if (pola.startsWith('miring')) {
+      c.fillStyle = kedua
+      for (const x of [0, W / 2]) {
+        c.beginPath()
+        if (pola === 'miring') { c.moveTo(x, 256); c.lineTo(x + W / 2, 256); c.lineTo(x + W / 2, 0) }
+        else { c.moveTo(x + 40, 256); c.lineTo(x + 130, 256); c.lineTo(x + W / 2 - 40, 0); c.lineTo(x + W / 2 - 130, 0) }
+        c.fill()
+      }
+    }
+    kotak(pola === 'lengan' || pola === 'belah' ? kedua : baju, W, 0, 128, 256)
+    kotak(celana, W + 128, 0, 128, 256)
+    const t = new THREE.CanvasTexture(k)
+    t.colorSpace = THREE.SRGBColorSpace
+    t.anisotropy = 8
+    return t
+  }
+
+  // Warna jersey mengikuti klub.
+  setKit(kit) {
+    this.kit = kit
+    for (const [nama, isi] of [['baju', kit], ['kiper', { baju: kit.kiper[0], pola: '', celana: '#0c2f33' }]]) {
+      this.bahan[nama].map?.dispose()
+      this.bahan[nama].map = this.gambarBaju(isi)
+      this.bahan[nama].needsUpdate = true
+    }
+  }
+
+  bahanNomor(nomor, warna, tepi) {
     const k = document.createElement('canvas')
     k.width = k.height = 128
     const c = k.getContext('2d')
-    c.fillStyle = gelap ? '#0c2f33' : '#fff'
     c.font = '900 88px "Sofia Sans Extra Condensed Variable", sans-serif'
     c.textAlign = 'center'
     c.textBaseline = 'middle'
-    c.fillText(nomor, 64, 70, 118)
+    if (tepi) { c.strokeStyle = tepi; c.lineWidth = 15; c.lineJoin = 'round'; c.strokeText(nomor, 64, 70, 106) }
+    c.fillStyle = warna
+    c.fillText(nomor, 64, 70, tepi ? 106 : 118)
     const t = new THREE.CanvasTexture(k)
     t.colorSpace = THREE.SRGBColorSpace
     t.anisotropy = 8
@@ -433,11 +676,11 @@ export class Lapangan {
       return m
     }
     pasang('alas', kiper ? this.bahan.gelap : this.bahan.putih, g).receiveShadow = true
-    pasang('bawah', kiper ? this.bahan.gelap : this.bahan.putih)
+    pasang('bawah', kiper ? this.bahan.kiper : this.bahan.baju)
     pasang('baju', kiper ? this.bahan.kiper : this.bahan.baju)
     pasang('kulit', this.bahan.kayu)
     pasang('rambut', this.bahan.rambut)
-    pasang('nomor', this.bahanNomor(pemain.nomor || '–', kiper)).castShadow = false
+    pasang('nomor', this.bahanNomor(pemain.nomor || '–', kiper ? this.kit.kiper[1] : this.kit.nomor, kiper ? null : this.kit.tepi)).castShadow = false
     g.add(orang)
     g.userData.orang = orang
     g.scale.setScalar(1.26)
@@ -449,7 +692,7 @@ export class Lapangan {
     this.gerak.clear()
     for (const b of this.bidak) {
       this.adegan.remove(b.g)
-      b.g.traverse((o) => { if (o.material?.map) { o.material.map.dispose(); o.material.dispose() } })
+      b.g.traverse((o) => { if (o.material?.map && !Object.values(this.bahan).includes(o.material)) { o.material.map.dispose(); o.material.dispose() } })
       b.label.remove()
     }
     this.slot = slot
@@ -506,7 +749,7 @@ export class Lapangan {
   // Bola ditendang ke gawang, kertas beterbangan, tribun bersorak.
   gol() {
     this.kam.putar = this.diam ? 0 : this.kam.putar
-    if (this.diam) return
+    if (this.diam || this.balap) return
     const b = this.bola.position
     const arah = Math.random() > 0.5 ? 1 : -1
     gsap.timeline()
@@ -521,19 +764,15 @@ export class Lapangan {
   }
 
   tenang() {
-    this.tribun.sorak(0)
+    if (!this.balap) this.tribun.sorak(0)
     gsap.to(this.kam, { putar: 0, dekat: 0, duration: 1.2, ease: 'expo.out' })
     this.taruhBola(0, 0)
   }
 
   koreo(teks, pilihan) {
     this.teksKoreo = [teks, pilihan]
+    if (this.balap) return
     this.tribun.koreo(teks, { ...pilihan, tegak: this.tegak, langsung: pilihan?.langsung || this.diam })
-    this.minta()
-  }
-
-  setWarna(cara) {
-    this.bahan.baju.color.set(WARNA[cara] ?? WARNA.iteratif)
     this.minta()
   }
 
@@ -559,7 +798,7 @@ export class Lapangan {
     this.r.setSize(w, h)
     this.kamera.aspect = w / h
     const dulu = this.tegak
-    this.tegak = w / h < 0.9
+    this.tegak = !this.balap && w / h < 0.9
     const tan = Math.tan((this.kamera.fov * Math.PI) / 360)
     // bagian bawah layar yang tertutup judul dan kendali (di HP keduanya ada di bawah stadion)
     const bawah = this.wadah.closest('.papan')?.querySelector('.papan-bawah')
@@ -570,13 +809,27 @@ export class Lapangan {
     this.geserY = this.tegak ? 0 : tutup / 2 - sisa * 0.145
     this.naikLama = null
     this.hadap()
-    if (dulu !== this.tegak && this.teksKoreo) this.koreo(...this.teksKoreo)
+    if (!this.balap && dulu !== this.tegak && this.teksKoreo) this.koreo(...this.teksKoreo)
     this.minta()
   }
 
-  setNaik(v) {
+  setNaik(v, isiKota) {
     this.naik = v
+    this.isiKota = isiKota
     this.minta()
+  }
+
+  // Memindahkan kanvas ke wadah lain (di HP, stadion pembuka dan kota stadion terpisah).
+  pindah(wadah, paksa) {
+    if (this.balap && !paksa) { this.asal = wadah; return }
+    if (this.wadah === wadah) return
+    this.pengamat.disconnect()
+    this.pandang.disconnect()
+    this.wadah = wadah
+    wadah.appendChild(this.r.domElement)
+    this.pengamat.observe(wadah)
+    this.pandang.observe(wadah)
+    this.ukuran()
   }
 
   minta() {
@@ -625,38 +878,59 @@ export class Lapangan {
     if (!this.diam) this.iklan.forEach((p) => { p.offset.x = (t / 26000) % 1 })
     this.tribun.gambar(t / 1000, rata)
 
+    if (this.balap) {
+      this.kameraBalap(t)
+      this.r.render(this.adegan, this.kamera)
+      if (!this.diam && !this.tahan) this.minta()
+      return
+    }
+
     this.geser.x += (this.kursor.x - this.geser.x) * 0.06
     this.geser.y += (this.kursor.y - this.geser.y) * 0.06
     const { buka, dekat, putar } = this.kam
     const campur = (a, c) => a + (c - a) * buka
     const rad = Math.PI / 180
     const naik = this.naik
-    const tegakLurus = halus(Math.min(1, naik * 1.5))
+    const a = halus(naik)
+    const lebur = (x, y, u) => x + (y - x) * u
+    // u: 0 saat setengah stadion terisi, 1 saat 499 stadion terisi
+    const u = Math.min(1, Math.max(0, Math.log(this.isiKota.jauh / 0.5) / Math.log(998)))
     const angkat0 = campur(64, this.tegak ? 47 : 29) * rad - this.geser.y * 0.07 - dekat * 0.02
-    const angkat = angkat0 + (89.5 * rad - angkat0) * tegakLurus
-    const kitar = (this.tegak ? -Math.PI / 2 : 0) + campur(-1.25, 0) + this.geser.x * 0.18 + putar * Math.sin(t / 1500) - tegakLurus * 0.55
-    const jarak = campur(430, this.jarak) * (1 - dekat * 0.1) * 46 ** (naik * naik)
-    const pusat = this.tegak ? [campur(0, 6), 0, 0] : [0, campur(0, 1), campur(0, -3)]
+    const angkat = lebur(angkat0, lebur(46, this.tegak ? 38 : 25, u) * rad - this.geser.y * 0.05, a)
+    const kitar = (this.tegak ? -Math.PI / 2 : 0) + campur(-1.25, 0) + this.geser.x * lebur(0.18, 0.08, a) + putar * Math.sin(t / 1500) - a * lebur(0.5, 0.2, u) + (this.diam ? 0 : a * Math.sin(t / 7000) * 0.05)
+    const jarak0 = campur(430, this.jarak) * (1 - dekat * 0.1)
+    const jarak = Math.exp(lebur(Math.log(jarak0), Math.log((this.tegak ? 700 : 630) * (this.isiKota.jauh / 0.5) ** (this.tegak ? 0.355 : 0.337)), a))
+    const pusat = (this.tegak ? [campur(0, 6), 0, 0] : [0, campur(0, 1), campur(0, -3)]).map((x) => x * (1 - a))
+    if (this.kamera.view?.enabled !== true) this.naikLama = null
     this.kamera.position.set(pusat[0] + Math.sin(kitar) * Math.cos(angkat) * jarak, pusat[1] + Math.sin(angkat) * jarak, pusat[2] + Math.cos(kitar) * Math.cos(angkat) * jarak)
     this.kamera.lookAt(...pusat)
-    if (naik !== this.naikLama) {
-      this.naikLama = naik
+    const kunci = `${naik} ${this.isiKota.jauh}`
+    if (kunci !== this.naikLama) {
+      this.naikLama = kunci
       // tanah melebur ke warna langit supaya tepinya tidak terlihat dari jauh
-      this.tanah.color.set('#010c0e').lerp(new THREE.Color(MALAM), Math.min(1, naik / 0.42))
+      this.tanah.material.color.set('#010c0e').lerp(new THREE.Color(MALAM), Math.min(1, a * 1.4))
       const jauh = Math.max(0, jarak - 430)
-      this.kamera.near = Math.max(5, jarak * 0.15)
-      this.kamera.far = 900 + jarak * 1.6
+      this.kamera.near = Math.max(5, jarak * 0.12)
+      this.kamera.far = 900 + jarak * 3
       this.adegan.fog.near = 260 + jauh * 1.2
       this.adegan.fog.far = 620 + jauh * 1.6
       const { clientWidth: w, clientHeight: h } = this.wadah
-      this.kamera.setViewOffset(w, h, 0, this.geserY * (1 - tegakLurus), w, h)
+      this.kamera.setViewOffset(w, h, 0, lebur(this.geserY, -h * lebur(this.tegak ? 0.14 : 0.215, 0.17, u ** 3), a), w, h)
       this.wadahLabel.style.opacity = Math.max(0, 1 - naik * 7)
+      // dari jauh stadion rinci diganti versi ringannya
+      const dekatnya = jarak < 1500
+      for (const o of this.rinci) o.visible = dekatnya
+      for (const b2 of this.bidak) b2.g.visible = dekatnya
+      this.lampuKota.material.opacity = 0.9 * Math.max(0, 1 - a * 1.6)
+      this.lampuKota.visible = a < 0.62
+      this.kota.atur({ tampak: a > 0.6, stadion: this.isiKota.stadion, alir: this.isiKota.alir, utama: !dekatnya, kabut: [jarak * 1.02, jarak * 1.62], titik: h * this.r.getPixelRatio() * 1.5, tanah: lebur(0, 1, Math.min(1, Math.max(0, (a - 0.6) / 0.36))), pesta: this.isiKota.pesta ?? 0, rasio: w / h })
+      this.tanah.visible = a < 0.97
     }
+    this.kota.u.uWaktu.value = this.diam ? 0 : t / 1000
     this.r.render(this.adegan, this.kamera)
     this.tempelLabel()
 
-    // saat stadion sudah tertutup adegan berikutnya, berhenti menggambar
-    if ((!this.diam || this.gerak.size) && naik < 0.999) this.minta()
+    if (!this.diam || this.gerak.size) this.minta()
   }
 
   tempelLabel() {

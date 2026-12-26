@@ -17,14 +17,15 @@ function Warnai({ teks }) {
   return <>{hasil}{teks.slice(akhir)}</>
 }
 
-function Kode({ teks, sorot, berkas }) {
+function Kode({ nama, kelas, teks, sorot, berkas, langkah }) {
   const baris = useMemo(() => {
     const b = teks.split('\n')
     return b.slice(b.findIndex((x) => x.startsWith('func')))
   }, [teks])
   return (
-    <figure className="kode">
-      <figcaption>algoritma/{berkas}</figcaption>
+    <figure className={`kode ${kelas}`}>
+      <figcaption><h3>{nama}</h3><span>algoritma/{berkas}</span></figcaption>
+      <ol className="cerita" data-lenis-prevent>{langkah}</ol>
       <pre tabIndex="0" aria-label={`Kode ${berkas}`}><code>
         {baris.map((b, i) => <span key={i} className="baris" data-sorot={sorot.some((s) => (s.startsWith('\t') ? b === s : b.includes(s))) || undefined}><Warnai teks={b.replaceAll('\t', '  ') || ' '} />{'\n'}</span>)}
       </code></pre>
@@ -156,8 +157,8 @@ export default function CaraKerja({ info, tim }) {
     <section className="cara-kerja" id="cara-kerja">
       <div className="isi">
         <div className="kepala">
-          <Judul baris={['Satu kali tukar,', 'satu susunan baru']} />
-          <Muncul sebagai="p" ke={2}>Itulah Heap’s algorithm. Setiap garis di bawah adalah satu pemain, dan setiap persilangan adalah satu pertukaran. Versi iteratif mengingat posisinya lewat larik <code>c</code>, versi rekursif lewat tumpukan pemanggilan fungsi. Lihat kolomnya: potongannya sama persis.</Muncul>
+          <Judul teks="Satu kali tukar, satu susunan baru" />
+          <Muncul sebagai="p" ke={2}>Itulah Heap’s algorithm. Setiap garis adalah satu pemain, setiap persilangan satu pertukaran. Versi iteratif mengingat posisinya lewat larik <code>c</code>, versi rekursif lewat tumpukan pemanggilan fungsi.</Muncul>
         </div>
       </div>
 
@@ -186,18 +187,12 @@ export default function CaraKerja({ info, tim }) {
 
       {it && re && (
         <div className="isi sesudah">
-          <div className="dua">
-            <Muncul sebagai="article" className="sisi iteratif">
-              <h3>Iteratif</h3>
-              <ol className="cerita" data-lenis-prevent>{it.langkah?.map(cerita) ?? <li>Mulai dari urutan awal, belum ada yang ditukar</li>}</ol>
-              {info && <Kode teks={info.kode.iteratif} berkas="iteratif.go" sorot={sorotIt} />}
-            </Muncul>
-            <Muncul sebagai="article" className="sisi rekursif" ke={2}>
-              <h3>Rekursif</h3>
-              <ol className="cerita" data-lenis-prevent>{re.langkah?.map(cerita)}</ol>
-              {info && <Kode teks={info.kode.rekursif} berkas="rekursif.go" sorot={sorotRe} />}
-            </Muncul>
-          </div>
+          {info && (
+            <div className="dua">
+              <Muncul><Kode nama="Iteratif" kelas="iteratif" teks={info.kode.iteratif} berkas="iteratif.go" sorot={sorotIt} langkah={it.langkah?.map(cerita) ?? <li>Mulai dari urutan awal, belum ada yang ditukar</li>} /></Muncul>
+              <Muncul ke={1}><Kode nama="Rekursif" kelas="rekursif" teks={info.kode.rekursif} berkas="rekursif.go" sorot={sorotRe} langkah={re.langkah?.map(cerita)} /></Muncul>
+            </div>
+          )}
         </div>
       )}
     </section>

@@ -34,7 +34,8 @@ export function keGulir(tujuan, pilihan = {}) {
 }
 
 // Memanggil fn(kemajuan 0..1) selama bagian yang menempel (sticky) digulir.
-export function useAdegan(ref, fn, { mulai = 'top top', akhir = 'bottom bottom' } = {}) {
+// selalu: tetap memanggil di luar rentangnya, setiap kali halaman digulir.
+export function useAdegan(ref, fn, { mulai = 'top top', akhir = 'bottom bottom', selalu = false } = {}) {
   const terbaru = useRef(fn)
   terbaru.current = fn
   const st = useRef(null)
@@ -42,7 +43,9 @@ export function useAdegan(ref, fn, { mulai = 'top top', akhir = 'bottom bottom' 
     const jalan = (s) => terbaru.current(s.progress, s)
     st.current = ScrollTrigger.create({ trigger: ref.current, start: mulai, end: akhir, onUpdate: jalan, onRefresh: jalan })
     jalan(st.current)
-    return () => st.current.kill()
+    const luar = () => jalan(st.current)
+    if (selalu) addEventListener('scroll', luar, { passive: true })
+    return () => { removeEventListener('scroll', luar); st.current.kill() }
   }, [])
   return st
 }

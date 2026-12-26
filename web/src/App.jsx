@@ -4,7 +4,6 @@ import { pasangGulir } from './gulir.js'
 import { Judul } from './Gerak.jsx'
 import Pembuka from './Pembuka.jsx'
 import Papan from './Papan.jsx'
-import Lipat from './Lipat.jsx'
 import CaraKerja from './CaraKerja.jsx'
 import AduCepat from './AduCepat.jsx'
 import Analisis from './Analisis.jsx'
@@ -72,15 +71,16 @@ export default function App() {
       </header>
       <main>
         <Papan info={info} tim={tim} klub={klub} setKlub={setKlub} formasi={formasi} setFormasi={setFormasi} mulai={mulai} siap={() => setSiap(true)} />
-        <Lipat />
         <CaraKerja info={info} tim={tim} />
         <AduCepat info={info} klub={klub} formasi={formasi} hasil={hasil} setHasil={simpanHasil} />
         <Analisis info={info} hasil={hasil} />
       </main>
       <footer className="kaki">
-        <Judul sebagai="p" kelas="kaki-besar" baris={[{ teks: 'n · n!', asli: true }]} />
-        <p><strong>Tugas Besar Analisis Kompleksitas Algoritma 2026/2027.</strong> Topik 80, Generate Permutasi/Kombinasi.</p>
-        {info && <p>Data: {info.sumber} dari FIFA Player Stats Database (Kaggle, bryanb), {angka(info.banyakPemain)} pemain. Algoritma dan pengukuran memakai {info.mesin.go.replace('go', 'Go ')} di {info.mesin.os}/{info.mesin.arsitektur}.</p>}
+        <a className="kaki-ajak" href="#papan"><Judul sebagai="span" teks="Coba klub lain" /></a>
+        <div className="kaki-ket">
+          <p>Tugas Besar Analisis Kompleksitas Algoritma 2026/2027. Topik 80, Generate Permutasi/Kombinasi.</p>
+          {info && <p>Data {info.sumber} dari FIFA Player Stats Database (Kaggle, bryanb), {angka(info.banyakPemain)} pemain. Algoritma dan pengukuran memakai {info.mesin.go.replace('go', 'Go ')} di {info.mesin.os}/{info.mesin.arsitektur}.</p>}
+        </div>
       </footer>
     </>
   )

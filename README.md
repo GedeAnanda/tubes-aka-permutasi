@@ -32,13 +32,12 @@ Lalu buka http://localhost:8080. Dataset dan tampilan website sudah ikut di dala
 
 Visualisasi tambahan:
 
-- **Stadion**: penonton mengangkat kartu yang membentuk angka n!, lalu skor tim terbaik.
-- **Satu sampai 11 pemain**: kamera menjauh dari stadion, lalu setiap susunan menjadi satu kartu. Menambah pemain ke-n menyalin semua kartu n kali, sampai 39.916.800 kartu.
+- **Stadion**: penonton mengangkat kartu yang membentuk angka n!, lalu skor tim terbaik. Jersey mengikuti warna klub (ditulis tangan di `web/src/warnaKlub.js`, karena dataset tidak memuat warna). Klub di luar daftar memakai putih.
+- **Satu kursi, satu susunan**: kamera naik dari stadion. 8! mengisi setengah stadion, 9! butuh 5 stadion, 10! butuh 46, dan 11! butuh 499 stadion berisi 80.000 kursi, digambar sebagai kota malam.
 - **Cara kerja**: semua pertukaran Heap's algorithm digambar sebagai jalinan garis, sejajar dengan isi larik `c` dan tumpukan pemanggilan, lengkap dengan baris kode Go yang sedang dijalankan. Di layar besar, menggulir halaman memajukan susunannya.
-- **Tayangan ulang**: hasil ukur iteratif dan rekursif diputar lambat dengan perbandingan waktu yang asli.
-- **Stadion penonton**: menunjukkan seberapa cepat n! membesar.
+- **Papan skor**: menghitung siapa yang lebih cepat di setiap n, lalu memutar ulang hasilnya sebagai balapan dua bola di stadion 3D, gerak lambat dengan perbandingan waktu yang asli.
 
-Tampilan memakai Three.js, GSAP, dan Lenis, huruf Sofia Sans Extra Condensed dan Instrument Sans.
+Tampilan memakai Three.js, GSAP, dan Lenis, huruf Mona Sans, dan Sofia Sans Extra Condensed untuk nomor punggung.
 
 ## Kompleksitas
 
