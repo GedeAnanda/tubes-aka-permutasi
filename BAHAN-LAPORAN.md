@@ -1,6 +1,6 @@
 # Bahan laporan
 
-Urutannya mengikuti 7 bagian wajib di PDF tugas. Yang bertanda `[…]` diisi sendiri dari hasil ukur di laptop kalian (Adu cepat, lalu **Unduh CSV** dan **Unduh PNG**). Ukur saat laptop tidak sibuk dan dicolok ke listrik.
+Urutannya mengikuti 7 bagian wajib di PDF tugas. Angkanya dari hasil ukur 26 Desember 2026. Kalau mengukur ulang di laptop lain, ganti semua angkanya bersamaan.
 
 ## 1. Judul
 
@@ -8,7 +8,7 @@ Urutannya mengikuti 7 bagian wajib di PDF tugas. Yang bertanda `[…]` diisi sen
 
 ## 2. Nama anggota
 
-[nama, NIM]
+Ditulis di laporan dan poster.
 
 ## 3. Deskripsi studi kasus
 
@@ -51,7 +51,7 @@ Tempel dari website:
 
 **Cara mengukur:**
 
-- Bahasa Go [versi], laptop [prosesor, RAM, sistem operasi].
+- Bahasa Go 1.25.1, MacBook Pro Apple M4 Pro, RAM 24 GB, macOS 27.2.1.
 - Untuk n kecil, algoritma diulang sampai satu pengukuran minimal 10 ms, lalu dibagi banyak ulangan.
 - Setiap ukuran diukur 9 kali (5 kali untuk n = 11), iteratif dan rekursif bergantian.
 - Yang dipakai waktu **tercepat**, karena program lain di laptop hanya bisa memperlambat. Mediannya tetap ada di CSV.
@@ -78,18 +78,18 @@ Di daftar topik tertulis O(n!). Itu biaya membangkitkan susunannya. Faktor n tam
 | Susunan yang dicoba | n! | n! |
 | Kompleksitas | O(n·n!) | O(n·n!) |
 
-Yang berbeda hanya berapa kali rekor disimpan, dan itu kecil dibanding n!. Tidak ada jalan pintas: program tidak tahu susunan pertama sudah terbaik sebelum mencoba semuanya. Hasil ukur: pada n = [..], waktu terbaik dan terburuk berbeda [..]% (iteratif) dan [..]% (rekursif).
+Yang berbeda hanya berapa kali rekor disimpan, dan itu kecil dibanding n!. Tidak ada jalan pintas: program tidak tahu susunan pertama sudah terbaik sebelum mencoba semuanya. Hasil ukur: pada n = 11, waktu terbaik dan terburuk berbeda 0,7% (iteratif) dan 0,2% (rekursif).
 
 **Hasil pengukuran:**
 
-- Pada n = [..], iteratif [..] ms dan rekursif [..] ms.
-- Rata-rata untuk n ≥ 6, waktu rekursif [..]× waktu iteratif.
-- Saat n bertambah satu, waktunya naik sekitar [..] kali di n terbesar, mendekati teori n²/(n−1).
+- Pada n = 11, iteratif 242 ms dan rekursif 286 ms.
+- Rata-rata untuk n ≥ 6, waktu rekursif 1,18× waktu iteratif.
+- Saat n bertambah satu, waktunya naik 11,8 kali (iteratif) dan 12,0 kali (rekursif) dari n = 10 ke 11, mendekati teori n²/(n−1).
 - Di semua ukuran, kedua algoritma menemukan skor terbaik yang sama.
 
 **Kenapa waktunya berbeda.** Banyak putaran loop dan banyak pemanggilan fungsi hanya berselisih satu, jadi bedanya ada di biaya per langkah. Pemanggilan fungsi harus menyiapkan bingkai di tumpukan, mengirim parameter, lalu kembali. Versi iteratif cukup membaca dan menulis larik `c`. [Cocokkan dengan hasil ukur kalian.]
 
-**Kesimpulan.** Keduanya satu kelas, O(n·n!), dan hanya berbeda konstanta. [Iteratif/rekursif] lebih cepat sekitar [..]% di pengujian ini. Versi rekursif lebih pendek dan mudah dibaca. Mencoba semua susunan masih tepat untuk 11 pemain, tetapi tidak untuk skuad yang lebih besar. Untuk masalah penempatan seperti ini ada Hungarian algorithm dengan O(n³).
+**Kesimpulan.** Keduanya satu kelas, O(n·n!), dan hanya berbeda konstanta. Iteratif lebih cepat; rekursif butuh sekitar 18% waktu lebih lama di pengujian ini. Versi rekursif lebih pendek dan mudah dibaca. Mencoba semua susunan masih tepat untuk 11 pemain, tetapi tidak untuk skuad yang lebih besar. Untuk masalah penempatan seperti ini ada Hungarian algorithm dengan O(n³).
 
 ## 7. Referensi
 
