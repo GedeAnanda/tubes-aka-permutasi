@@ -13,10 +13,10 @@ var berkasRekursif string
 
 // Kode mengembalikan isi berkas algoritma yang benar-benar dipakai program,
 // untuk ditampilkan di website.
-func Kode() map[Cara]string {
-	return map[Cara]string{
-		Iteratif: isi(berkasIteratif),
-		Rekursif: isi(berkasRekursif),
+func Kode() map[string]string {
+	return map[string]string{
+		"iteratif": isi(berkasIteratif),
+		"rekursif": isi(berkasRekursif),
 	}
 }
 

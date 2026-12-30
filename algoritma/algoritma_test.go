@@ -9,24 +9,53 @@ import (
 	"testing"
 )
 
-func kumpulkan(f func(int, func([]int)), n int) []string {
-	var s []string
-	f(n, func(a []int) { s = append(s, fmt.Sprint(a)) })
-	return s
+// hanya membuat data yang nilainya 1 kalau pemain ada di posisi menurut salah
+// satu susunan yang diberikan, dan 0 di tempat lain. Skor n hanya bisa dicapai
+// oleh susunan-susunan itu.
+func hanya(susunan ...[]int) [][]int {
+	m := matriks(len(susunan[0]))
+	for _, a := range susunan {
+		for j, p := range a {
+			m[p][j] = 1
+		}
+	}
+	return m
 }
 
-func TestSemuaSusunanMunculSekali(t *testing.T) {
-	for n := 1; n <= 8; n++ {
-		it, re := kumpulkan(PermutasiIteratif, n), kumpulkan(PermutasiRekursif, n)
-		if !reflect.DeepEqual(it, re) {
-			t.Fatalf("n=%d: urutan iteratif dan rekursif berbeda", n)
-		}
+// Setiap susunan dijadikan satu-satunya yang skornya n. Kalau algoritma selalu
+// menemukannya dan banyak percobaannya tepat n!, berarti semua n! susunan
+// dicoba dan tidak ada yang terulang.
+func TestSemuaSusunanDicobaSekali(t *testing.T) {
+	for n := 1; n <= 7; n++ {
 		unik := map[string]bool{}
-		for _, s := range it {
-			unik[s] = true
+		for _, d := range JejakIteratif(n) {
+			unik[fmt.Sprint(d.A)] = true
+			for _, cara := range []Cara{Iteratif, Rekursif} {
+				h := CariFormasi(cara, hanya(d.A))
+				if h.Skor != n || !reflect.DeepEqual(h.Susunan, d.A) || h.Dicoba != Faktorial(n) {
+					t.Fatalf("n=%d %s: susunan %v tidak ditemukan, hasil %+v", n, cara, d.A, h)
+				}
+			}
 		}
-		if len(it) != Faktorial(n) || len(unik) != Faktorial(n) {
-			t.Fatalf("n=%d: %d susunan, %d unik, harusnya %d", n, len(it), len(unik), Faktorial(n))
+		if len(unik) != Faktorial(n) {
+			t.Fatalf("n=%d: %d susunan unik, harusnya %d", n, len(unik), Faktorial(n))
+		}
+	}
+}
+
+// Dua susunan berurutan hanya beda satu pertukaran, jadi kalau keduanya bernilai
+// n, tidak ada susunan lain yang bernilai n. Yang disimpan adalah yang dicoba
+// lebih dulu. Kalau itu benar untuk semua pasangan, urutannya terbukti sama.
+func TestUrutanKeduaCaraSama(t *testing.T) {
+	for n := 2; n <= 6; n++ {
+		urut := JejakIteratif(n)
+		for i := 1; i < len(urut); i++ {
+			m := hanya(urut[i-1].A, urut[i].A)
+			for _, cara := range []Cara{Iteratif, Rekursif} {
+				if h := CariFormasi(cara, m); !reflect.DeepEqual(h.Susunan, urut[i-1].A) {
+					t.Fatalf("n=%d %s: %v dicoba sebelum %v", n, cara, h.Susunan, urut[i-1].A)
+				}
+			}
 		}
 	}
 }
@@ -74,8 +103,8 @@ func TestSkenario(t *testing.T) {
 			t.Errorf("n=%d terbaik: rekor pecah %d kali, harusnya 1", n, h.Diperbarui)
 		}
 		m := NilaiTerburuk(n)
-		var akhir []int
-		PermutasiIteratif(n, func(a []int) { akhir = append(akhir[:0], a...) })
+		jejak := JejakIteratif(n)
+		akhir := jejak[len(jejak)-1].A
 		h := CariFormasi(Rekursif, m)
 		if !reflect.DeepEqual(h.Susunan, akhir) {
 			t.Errorf("n=%d terburuk: terbaik %v, harusnya susunan terakhir %v", n, h.Susunan, akhir)
@@ -86,14 +115,13 @@ func TestSkenario(t *testing.T) {
 
 func TestJejakSesuaiAlgoritma(t *testing.T) {
 	for n := 1; n <= 6; n++ {
-		asli := kumpulkan(PermutasiIteratif, n)
 		it, re := JejakIteratif(n), JejakRekursif(n)
-		if len(it) != len(asli) || len(re) != len(asli) {
+		if len(it) != Faktorial(n) || len(re) != Faktorial(n) {
 			t.Fatalf("n=%d: panjang jejak salah", n)
 		}
 		putaran, panggilan := 0, 0
-		for i := range asli {
-			if fmt.Sprint(it[i].A) != asli[i] || fmt.Sprint(re[i].A) != asli[i] {
+		for i := range it {
+			if !reflect.DeepEqual(it[i].A, re[i].A) {
 				t.Fatalf("n=%d: jejak ke-%d berbeda", n, i)
 			}
 			putaran += len(it[i].Langkah)

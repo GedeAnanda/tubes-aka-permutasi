@@ -6,6 +6,7 @@ import { Hitung, Judul, Tombol } from './Gerak.jsx'
 import { keGulir, lembut, useAdegan } from './gulir.js'
 import { perjalanan, useKota } from './Kota.jsx'
 import { PilihKlub, Segmen } from './Pilihan.jsx'
+import { DialogSkor } from './TabelSkor.jsx'
 
 const urut = (n) => Array.from({ length: n }, (_, i) => i)
 const jeda = (ms) => new Promise((r) => setTimeout(r, ms))
@@ -27,6 +28,8 @@ function* tukarHeap(n) {
   }
 }
 
+const Lewati = () => <a className="tombol lewati" href="#permutasi" onClick={(e) => { e.preventDefault(); keGulir('#permutasi', { immediate: true }) }}>Lewati animasi</a>
+
 // Layar yang cukup besar untuk adegan kamera terbang menjauh dari stadion.
 const TERBANG = '(min-width: 901px) and (min-height: 640px) and (prefers-reduced-motion: no-preference)'
 
@@ -38,6 +41,7 @@ export default function Papan({ info, tim, klub, setKlub, formasi, setFormasi, m
   const [sibuk, setSibuk] = useState(false)
   const [hasil, setHasil] = useState(null)
   const [galat, setGalat] = useState('')
+  const [rinci, setRinci] = useState(false)
   const wadah = useRef(null)
   const label = useRef(null)
   const lap = useRef(null)
@@ -69,6 +73,7 @@ export default function Papan({ info, tim, klub, setKlub, formasi, setFormasi, m
     bawah.current.style.opacity = 1 - pergi
     bawah.current.style.visibility = pergi > 0.99 ? 'hidden' : ''
     luar.current.style.setProperty('--ada', 1 - pergi)
+    luar.current.toggleAttribute('data-terbang', pergi > 0.6)
   })
   // HP: adegan yang sama ada di bagian sendiri, kanvas stadionnya dipindah ke sana.
   const adeganKota = useAdegan(kota, (P, s) => {
@@ -84,6 +89,7 @@ export default function Papan({ info, tim, klub, setKlub, formasi, setFormasi, m
     else {
       for (const k of ['transform', 'opacity', 'visibility']) bawah.current.style[k] = ''
       luar.current.style.setProperty('--ada', 1)
+      luar.current.removeAttribute('data-terbang')
     }
     adegan.current?.refresh()
     adeganKota.current?.refresh()
@@ -191,7 +197,7 @@ export default function Papan({ info, tim, klub, setKlub, formasi, setFormasi, m
           <div className="label" ref={label} aria-hidden="true" />
           {tanpa3d && <p className="tanpa-3d">Browser ini tidak bisa menampilkan stadion 3D. Pencarian dan pengukurannya tetap jalan.</p>}
         </div>
-        {terbang && tulisan}
+        {terbang && <>{tulisan}<Lewati /></>}
 
         <div className="papan-bawah" ref={bawah}>
           <div className="papan-judul">
@@ -202,10 +208,12 @@ export default function Papan({ info, tim, klub, setKlub, formasi, setFormasi, m
                 <div key={c} className={`waktu ${c}`}><dt>{c === 'iteratif' ? 'Iteratif' : 'Rekursif'}</dt><dd>{waktu(hasil.hasil[c].waktu.tercepat)}</dd></div>
               ))}
             </dl>
+            <p className="papan-tugas">Analisis Kompleksitas Algoritma: mengadu permutasi iteratif dan rekursif.</p>
             <div className="papan-ket" aria-live="polite">
               {terbaik ? (
                 <p>{terbaik.skor > hasil.skorAwal ? `Skor tim naik dari ${hasil.skorAwal} menjadi ${terbaik.skor}.` : 'Susunan awal sudah yang terbaik.'}{samaPersis && ' Keduanya menemukan susunan yang sama.'} <button className="tautan" onClick={ulangi}>Kembalikan ke awal</button></p>
-              ) : <p>{galat || (sibuk ? `Mencoba ${angka(faktorial(n))} susunan…` : `Ada ${angka(faktorial(n))} susunan untuk ${n} pemain. Semuanya dicoba, lalu diambil yang skornya tertinggi.`)}</p>}
+              ) : <p>{galat || (sibuk ? `Mencoba ${angka(faktorial(n))} susunan…` : `Ada ${angka(faktorial(n))} susunan untuk ${n} pemain.`)}</p>}
+              {tim && !sibuk && <button className="tautan" type="button" onClick={() => setRinci(true)}>Lihat perhitungan skor</button>}
             </div>
             <ul className="keterangan" aria-label="Arti warna posisi">
               <li><i data-cocok="pas" />Posisi asli</li><li><i data-cocok="selini" />Satu lini, −5</li><li><i data-cocok="salah" />Beda lini −15, kiper −40</li>
@@ -220,13 +228,14 @@ export default function Papan({ info, tim, klub, setKlub, formasi, setFormasi, m
             </div>
             <Segmen judul="Algoritma" kelas="cara" nilai={cara} mati={sibuk} ubah={(c) => { setCara(c); if (hasil) ulangi() }}
               pilihan={[['iteratif', 'Iteratif'], ['rekursif', 'Rekursif'], ['keduanya', 'Keduanya']]} />
-            <Tombol kelas="utama" disabled={sibuk || !tim}>{sibuk ? 'Mencari…' : 'Cari formasi terbaik'}</Tombol>
+            <Tombol kelas="utama" disabled={sibuk || !tim}>{sibuk ? 'Mencari…' : 'Cari susunan terbaik'}</Tombol>
           </form>
         </div>
       </div>
       <div className="kota" ref={kota}>
-        <div className="kota-layar"><div className="kanvas" ref={wadahKota} />{!terbang && tulisan}</div>
+        <div className="kota-layar"><div className="kanvas" ref={wadahKota} />{!terbang && <>{tulisan}<Lewati /></>}</div>
       </div>
+      {tim && <DialogSkor buka={rinci} tutup={() => setRinci(false)} tim={tim} susunan={terbaik?.susunan ?? urut(n)} awal={!terbaik} />}
     </section>
   )
 }

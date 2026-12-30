@@ -1,6 +1,6 @@
 # Bahan laporan
 
-Urutannya mengikuti 7 bagian wajib di PDF tugas. Angkanya dari hasil ukur 26 Desember 2026. Kalau mengukur ulang di laptop lain, ganti semua angkanya bersamaan.
+Urutannya mengikuti 7 bagian wajib di PDF tugas. Angkanya dari hasil ukur 30 Desember 2026. Kalau mengukur ulang di laptop lain, ganti semua angkanya bersamaan.
 
 ## 1. Judul
 
@@ -35,11 +35,11 @@ Kedua versi memakai **Heap's algorithm** (B. R. Heap, 1963). Alasannya untuk kas
 - Versi iteratif dan rekursifnya menghasilkan **urutan susunan yang persis sama**, jadi yang dibandingkan benar-benar gaya iteratif lawan rekursif, bukan dua metode yang berbeda.
 - Memori tambahannya hanya O(n), tidak perlu menyimpan semua susunan.
 
-**Iteratif** (`algoritma/iteratif.go`). Larik `c` mencatat berapa kali tiap elemen sudah ditukar, menggantikan tumpukan rekursi. Selama `i < n`: kalau `c[i] < i`, tukar (`a[0]` dengan `a[i]` jika i genap, `a[c[i]]` dengan `a[i]` jika i ganjil), nilai susunannya, tambah `c[i]`, dan kembali ke `i = 1`. Kalau tidak, `c[i]` dikembalikan ke 0 dan `i` naik.
+**Iteratif** (`algoritma/iteratif.go`). Larik `c` mencatat berapa kali tiap elemen sudah ditukar, menggantikan tumpukan rekursi. Selama `i < n`: kalau `c[i] < i`, tukar (`A[0]` dengan `A[i]` jika i genap, `A[c[i]]` dengan `A[i]` jika i ganjil), hitung skornya, tambah `c[i]`, dan kembali ke `i = 1`. Kalau tidak, `c[i]` dikembalikan ke 0 dan `i` naik.
 
-**Rekursif** (`algoritma/rekursif.go`). `heap(k)` mempermutasikan k elemen pertama. Kasus dasar `k = 1`: susunan sudah jadi, nilai. Selain itu panggil `heap(k−1)`, lalu untuk `i = 0` sampai `k−2`: tukar (`a[i]` dengan `a[k−1]` jika k genap, `a[0]` dengan `a[k−1]` jika k ganjil) dan panggil `heap(k−1)` lagi.
+**Rekursif** (`algoritma/rekursif.go`). `heap(k)` mempermutasikan k elemen pertama. Kasus dasar `k = 1`: susunan sudah jadi, hitung skornya. Selain itu panggil `heap(k−1)`, lalu untuk `i = 0` sampai `k−2`: tukar (`A[i]` dengan `A[k−1]` jika k genap, `A[0]` dengan `A[k−1]` jika k ganjil) dan panggil `heap(k−1)` lagi.
 
-Setiap susunan dinilai dengan menjumlah n skor. Kalau lebih tinggi dari rekor, susunannya disimpan.
+Setiap susunan dinilai dengan menjumlah n skor, `skor += N[A[j]][j]`. Kalau lebih tinggi dari rekor, susunannya disimpan. Hitungan ini ditulis langsung di kedua versi, sama dengan pseudocode di poster dan website.
 
 ## 5. Grafik perbandingan running time
 
@@ -51,7 +51,7 @@ Tempel dari website:
 
 **Cara mengukur:**
 
-- Bahasa Go 1.25.1, MacBook Pro Apple M4 Pro, RAM 24 GB, macOS 27.2.1.
+- Bahasa Go 1.25.1, MacBook Pro Apple M4 Pro, RAM 24 GB, macOS 27.3.1.
 - Untuk n kecil, algoritma diulang sampai satu pengukuran minimal 10 ms, lalu dibagi banyak ulangan.
 - Setiap ukuran diukur 9 kali (5 kali untuk n = 11), iteratif dan rekursif bergantian.
 - Yang dipakai waktu **tercepat**, karena program lain di laptop hanya bisa memperlambat. Mediannya tetap ada di CSV.
@@ -78,18 +78,18 @@ Di daftar topik tertulis O(n!). Itu biaya membangkitkan susunannya. Faktor n tam
 | Susunan yang dicoba | n! | n! |
 | Kompleksitas | O(n·n!) | O(n·n!) |
 
-Yang berbeda hanya berapa kali rekor disimpan, dan itu kecil dibanding n!. Tidak ada jalan pintas: program tidak tahu susunan pertama sudah terbaik sebelum mencoba semuanya. Hasil ukur: pada n = 11, waktu terbaik dan terburuk berbeda 0,7% (iteratif) dan 0,2% (rekursif).
+Yang berbeda hanya berapa kali rekor disimpan, dan itu kecil dibanding n!. Tidak ada jalan pintas: program tidak tahu susunan pertama sudah terbaik sebelum mencoba semuanya. Hasil ukur: pada n = 11, waktu terbaik dan terburuk berbeda 0,4% (iteratif) dan 0,2% (rekursif).
 
 **Hasil pengukuran:**
 
-- Pada n = 11, iteratif 242 ms dan rekursif 286 ms.
+- Pada n = 11, iteratif 233 ms dan rekursif 264 ms.
 - Rata-rata untuk n ≥ 6, waktu rekursif 1,18× waktu iteratif.
-- Saat n bertambah satu, waktunya naik 11,8 kali (iteratif) dan 12,0 kali (rekursif) dari n = 10 ke 11, mendekati teori n²/(n−1).
+- Saat n bertambah satu, waktunya naik 11,9 kali (iteratif) dan 11,7 kali (rekursif) dari n = 10 ke 11, mendekati teori n²/(n−1).
 - Di semua ukuran, kedua algoritma menemukan skor terbaik yang sama.
 
 **Kenapa waktunya berbeda.** Banyak putaran loop dan banyak pemanggilan fungsi hanya berselisih satu, jadi bedanya ada di biaya per langkah. Pemanggilan fungsi harus menyiapkan bingkai di tumpukan, mengirim parameter, lalu kembali. Versi iteratif cukup membaca dan menulis larik `c`. [Cocokkan dengan hasil ukur kalian.]
 
-**Kesimpulan.** Keduanya satu kelas, O(n·n!), dan hanya berbeda konstanta. Iteratif lebih cepat; rekursif butuh sekitar 18% waktu lebih lama di pengujian ini. Versi rekursif lebih pendek dan mudah dibaca. Mencoba semua susunan masih tepat untuk 11 pemain, tetapi tidak untuk skuad yang lebih besar. Untuk masalah penempatan seperti ini ada Hungarian algorithm dengan O(n³).
+**Kesimpulan.** Keduanya satu kelas, O(n·n!), dan hanya berbeda konstanta. Iteratif lebih cepat; rekursif butuh rata-rata 18% waktu lebih lama (13% untuk 11 pemain) di pengujian ini. Versi rekursif lebih pendek dan mudah dibaca. Mencoba semua susunan masih tepat untuk 11 pemain, tetapi tidak untuk skuad yang lebih besar. Untuk masalah penempatan seperti ini ada Hungarian algorithm dengan O(n³).
 
 ## 7. Referensi
 
@@ -104,5 +104,5 @@ Yang berbeda hanya berapa kali rekor disimpan, dan itu kecil dibanding n!. Tidak
 - **Kenapa O(n·n!), bukan O(n!)?** Setiap susunan harus dinilai, dan menilai satu susunan butuh n penjumlahan.
 - **Kenapa terbaik dan terburuk sama?** Semua susunan tetap dicoba, tidak ada kondisi berhenti lebih awal.
 - **Kenapa n maksimal 11?** Satu tim punya 11 posisi, dan n = 15 saja sudah butuh hitungan jam.
-- **Dari mana tahu hasilnya benar?** `go test ./...` memeriksa semua n! susunan muncul tepat sekali, dan skor terbaiknya dibandingkan dengan pemrograman dinamis.
+- **Dari mana tahu hasilnya benar?** `go test ./...` memeriksa semua n! susunan dicoba tepat sekali, dan skor terbaiknya dibandingkan dengan pemrograman dinamis.
 - **Apakah lapangan 3D memengaruhi waktu?** Tidak dihitung: waktunya diukur di dalam program Go, bukan di browser. Selama Adu cepat mengukur, stadion 3D juga berhenti digambar, lalu jalan lagi untuk memutar balapannya.

@@ -1,105 +1,100 @@
-import { angka, desimal, faktorial, waktu } from './bantu.js'
+import { angka } from './bantu.js'
 import { Judul, Muncul } from './Gerak.jsx'
+import Menara from './Menara.jsx'
+import { Sigma } from './TabelSkor.jsx'
 
-const rata = (d) => d.reduce((a, b) => a + b, 0) / d.length
+const LANGKAH = [
+  ['Berapa susunan yang dibuat?', <>P(n) = n!</>, 'Setiap urutan pemain dicoba tepat satu kali.', '3! = 6'],
+  ['Berapa kerja untuk satu susunan?', <>E(n) = <Sigma /> 1 = n</>, 'Menghitung skor berarti menjumlahkan nilai n pemain.', '3'],
+  ['Kalau semuanya dihitung?', <>C(n) = <Sigma dari="j = 1" sampai="n!" /> <Sigma /> 1 = n!{'\u00a0·\u00a0'}n</>, 'n penjumlahan, diulang untuk n! susunan.', '6 × 3 = 18'],
+  ['Ditambah kerja membuat susunannya?', <>T(n) = O(n!) + O(n{'\u00a0·\u00a0'}n!)</>, 'Menukar pemain dan mengurus giliran totalnya O(n!). Itu kalah besar dari n · n!, jadi yang menentukan suku kedua.', 'O(n · n!)'],
+]
 
-function Kesimpulan({ hasil }) {
-  const per = (s) => hasil.baris.filter((b) => b.skenario === s)
-  const klub = per('klub')
-  const besar = klub.filter((b) => b.n >= 6)
-  if (besar.length < 2) return null
-  const r = rata(besar.map((b) => b.rekursif.tercepat / b.iteratif.tercepat))
-  const cepat = Math.abs(r - 1) < 0.02 ? null : r > 1 ? 'iteratif' : 'rekursif'
-  const akhir = klub.at(-1)
-  const bk = per('terbaik').at(-1)
-  const br = per('terburuk').at(-1)
-  const beda = (c) => Math.abs(br[c].tercepat / bk[c].tercepat - 1) * 100
-  // kecepatan terukur dipakai untuk memperkirakan n yang lebih besar
-  const cepatnya = Math.min(akhir.iteratif.tercepat, akhir.rekursif.tercepat) / (akhir.n * akhir.faktorial)
-  const kira = [11, 12, 13, 15, 18, 20, 23].filter((n) => n > akhir.n).map((n) => [n, cepatnya * n * faktorial(n)])
+const KASUS = [
+  ['Terbaik', 'Susunan pertama sudah optimum', 'Sekali'],
+  ['Rata-rata', 'Optimum ada di tengah-tengah', 'Beberapa kali'],
+  ['Terburuk', 'Optimum di susunan terakhir', 'Paling sering'],
+]
 
-  return (
-    <>
-      <div className="temuan">
-        <Muncul sebagai="article">
-          <h3>{cepat ? `Versi ${cepat === 'iteratif' ? 'rekursif' : 'iteratif'} ${desimal((cepat === 'iteratif' ? r - 1 : 1 / r - 1) * 100, 0)}% lebih lama` : 'Kecepatannya praktis sama'}</h3>
-          <p>Rata-rata untuk n ≥ 6, waktu rekursif adalah {desimal(r)}× waktu iteratif. {cepat === 'iteratif'
-            ? 'Banyak langkahnya hampir sama, tetapi setiap pemanggilan fungsi harus menyiapkan bingkai di tumpukan dan kembali lagi, sedangkan versi iteratif cukup membaca dan menulis larik c.'
-            : cepat === 'rekursif'
-              ? 'Banyak langkahnya hampir sama. Di pengukuran ini membaca dan menulis larik c berulang kali ternyata lebih mahal daripada memanggil fungsi.'
-              : 'Banyak langkahnya hampir sama dan biaya per langkahnya juga hampir sama.'} Bedanya hanya konstanta, bukan kelas kompleksitas.</p>
-        </Muncul>
-        <Muncul sebagai="article" ke={2}>
-          <h3>Skenario terbaik dan terburuk sama-sama n!</h3>
-          <p>Pada n = {bk.n}, rekor pecah {angka(bk.diperbarui)} kali di skenario terbaik dan {angka(br.diperbarui)} kali di skenario terburuk. Waktunya cuma berbeda {desimal(beda('iteratif'), 1)}% (iteratif) dan {desimal(beda('rekursif'), 1)}% (rekursif), karena semua {angka(bk.faktorial)} susunan tetap harus dicoba.</p>
-        </Muncul>
-      </div>
-      <Muncul className="kartu kira">
-        <div className="kira-ket">
-          <h3>Kalau pemainnya ditambah</h3>
-          <p>Perkiraan dari kecepatan komputer yang mengukur, {waktu(akhir.iteratif.tercepat)} untuk n = {akhir.n}. Karena itu ukuran masukan tidak bisa dibuat 100 atau 10.000.</p>
-        </div>
-        <dl>{kira.map(([n, t]) => <div key={n}><dt>{n} pemain</dt><dd>{waktu(t)}</dd></div>)}</dl>
-      </Muncul>
-    </>
-  )
-}
-
-function Turunan({ nama, kelas, isi, ke }) {
+function Turunan({ nama, kelas, isi, ke, hasil }) {
   return (
     <Muncul sebagai="article" className={`turunan ${kelas}`} ke={ke}>
       <h3>{nama}</h3>
       <dl>{isi.map(([a, b]) => <div key={a}><dt>{a}</dt><dd>{b}</dd></div>)}</dl>
-      <p>T(n) = n · n! + O(n!) = <strong>O(n · n!)</strong></p>
+      <p>{hasil} <strong>O(n · n!)</strong></p>
     </Muncul>
   )
 }
 
-export default function Analisis({ info, hasil }) {
+export default function Analisis({ info, tim }) {
   return (
     <section className="analisis" id="analisis">
       <div className="isi sesudah">
         <div className="kepala">
           <Judul teks={'Dua-duanya O(n\u00a0·\u00a0n!)'} />
-          <Muncul sebagai="p" ke={2}>Ada n! susunan, dan menilai satu susunan butuh n penjumlahan. Membangkitkan susunannya saja O(n!), faktor n datang dari penilaiannya.</Muncul>
+          <Muncul sebagai="p" ke={2}>Ada n! susunan, dan menghitung skor satu susunan butuh n penjumlahan. Penjumlahan skor inilah operasi dasar yang kami hitung.</Muncul>
         </div>
-        <div className="dua">
-          <Turunan nama="Iteratif" kelas="iteratif" ke={0} isi={[
-            ['Menilai susunan', 'n! susunan × n posisi = n · n!'],
-            ['Putaran loop', '⌊(e − 1) · n!⌋ − 1, sekitar 1,718 · n!'],
-            ['Memori tambahan', 'O(n), larik c'],
-          ]} />
-          <Turunan nama="Rekursif" kelas="rekursif" ke={1} isi={[
-            ['Relasi rekurens', 'T(k) = k · T(k − 1) + O(k), T(1) = n'],
-            ['Diuraikan', 'n · (n − 1) · … · 2 · T(1) + O(n!)'],
-            ['Memori tambahan', 'O(n), tumpukan sedalam n'],
-          ]} />
-        </div>
-      </div>
+        <Menara tim={tim} />
 
-      <div className="terang"><div className="isi sesudah">
-        <div className="kepala"><Judul teks="Artinya apa?" /></div>
-        {hasil?.baris.length ? <Kesimpulan hasil={hasil} /> : <p className="kosong">Jalankan <a href="#adu-cepat">adu cepat</a> dulu, nanti kesimpulan dari hasil ukurmu muncul di sini.</p>}
-        <div className="dua-kolom">
-          {info && (
-            <Muncul className="kartu">
-              <div className="kepala-tabel"><h3 id="judul-langkah">Banyak langkah, dari rumus</h3></div>
-              <div className="bungkus-tabel" tabIndex="0" role="region" aria-labelledby="judul-langkah">
+        <ol className="langkah-rumus" aria-label="Penurunan rumus">
+          {LANGKAH.map(([tanya, rumus, ket, contoh], i) => (
+            <Muncul sebagai="li" key={i}>
+              <h3>{tanya}</h3>
+              <p className="rumus">{rumus}</p>
+              <p>{ket}</p>
+              <p className="contoh"><span>{i < 3 ? 'n = 3' : 'Hasil akhir'}</span><b>{contoh}</b></p>
+            </Muncul>
+          ))}
+        </ol>
+
+        <div className="dua">
+          <Turunan nama="Iteratif" kelas="iteratif" ke={0} hasil="C(n) = n! · n, jadi" isi={[
+            ['Skor dihitung', 'Sekali di awal dan sekali setiap habis menukar, total n! kali'],
+            ['Setiap kali dihitung', 'n penjumlahan'],
+            ['Memori tambahan', 'O(n), untuk larik c'],
+          ]} />
+          <Turunan nama="Rekursif" kelas="rekursif" ke={1} hasil="C(n) = n! · n, jadi" isi={[
+            ['Relasi rekurens', 'C(k) = k · C(k − 1), dengan C(1) = n'],
+            ['Diuraikan', 'C(n) = n · (n − 1) · … · 2 · C(1) = n! · n'],
+            ['Memori tambahan', 'O(n), tumpukan pemanggilan sedalam n'],
+          ]} />
+        </div>
+
+        <Muncul className="kasus">
+          <div>
+            <h3>Kasus terbaik dan terburuk sama saja</h3>
+            <p>Program tidak tahu susunan mana yang terbaik sebelum semuanya dicoba, jadi tidak pernah berhenti lebih awal. Yang beda cuma seberapa sering rekor skor dicatat.</p>
+          </div>
+          <div className="bungkus-tabel" tabIndex="0" role="region" aria-label="Perbandingan kasus">
+            <table>
+              <thead><tr><th scope="col">Kasus</th><th scope="col">Kapan terjadi</th><th scope="col">Rekor dicatat</th><th scope="col">Susunan dicoba</th><th scope="col">Waktu</th></tr></thead>
+              <tbody>{KASUS.map(([a, b, c]) => <tr key={a}><th scope="row">{a}</th><td>{b}</td><td>{c}</td><td>n!</td><td><b>Θ(n · n!)</b></td></tr>)}</tbody>
+            </table>
+          </div>
+        </Muncul>
+
+        <details className="buka-kode">
+          <summary>Analisis matematis lanjutan</summary>
+          <p>Berapa tepatnya banyak putaran <code>while</code> dan pemanggilan <code>heap</code>? Ini yang membuktikan kerja membuat susunan memang O(n!).</p>
+          <div className="dua lanjutan">
+            <ol className="uraian">
+              <li><p>heap(k) memanggil heap(k − 1) sebanyak k kali, ditambah dirinya sendiri.</p><b>H(k) = k · H(k − 1) + 1, dengan H(1) = 1</b></li>
+              <li><p>Kedua sisi dibagi k!, supaya tinggal menjumlahkan.</p><b>H(k)/k! = H(k − 1)/(k − 1)! + 1/k!</b></li>
+              <li><p>Diuraikan sampai k = 1.</p><b>H(n) = n! · (1/1! + 1/2! + … + 1/n!)</b></li>
+              <li><p>Kalau diteruskan tanpa akhir, isi kurungnya menuju e − 1 ≈ 1,718. Sisanya selalu kurang dari satu, jadi cukup dibulatkan ke bawah.</p><b>H(n) = ⌊(e − 1) · n!⌋, jadi O(n!)</b></li>
+              <li><p>Setiap putaran <code>while</code> mewakili satu pemanggilan <code>heap</code>, kecuali pemanggilan pertama dari luar.</p><b>Putaran while = ⌊(e − 1) · n!⌋ − 1</b></li>
+            </ol>
+            {info && (
+              <div className="bungkus-tabel" tabIndex="0" role="region" aria-label="Banyak putaran dan pemanggilan">
                 <table>
-                  <thead><tr><th scope="col">n</th><th scope="col">Susunan (n!)</th><th scope="col">Putaran loop iteratif</th><th scope="col">Pemanggilan rekursif</th></tr></thead>
+                  <thead><tr><th scope="col">n</th><th scope="col">Susunan (n!)</th><th scope="col">Putaran while</th><th scope="col">Pemanggilan heap</th></tr></thead>
                   <tbody>{info.langkah.map((l) => <tr key={l.n}><th scope="row">{l.n}</th><td>{angka(l.faktorial)}</td><td>{angka(l.putaran)}</td><td>{angka(l.panggilan)}</td></tr>)}</tbody>
                 </table>
               </div>
-            </Muncul>
-          )}
-          <Muncul className="prosa" ke={1}>
-            <h3>Kenapa selisihnya selalu satu?</h3>
-            <p>Setiap putaran loop mewakili satu pemanggilan <code>heap</code>. Versi rekursif punya satu tambahan, yaitu pemanggilan pertama dari luar. Jadi perbandingannya adil: bedanya tinggal biaya satu putaran loop lawan biaya satu pemanggilan fungsi.</p>
-            <h3>Apakah ini cara yang tepat?</h3>
-            <p>Untuk 11 pemain, iya: semua kemungkinan pasti diperiksa dan selesai di bawah satu detik. Untuk skuad yang lebih besar, tidak. Masalah penempatan seperti ini bisa diselesaikan Hungarian algorithm dalam O(n³).</p>
-          </Muncul>
-        </div>
-      </div></div>
+            )}
+          </div>
+        </details>
+      </div>
     </section>
   )
 }

@@ -5,12 +5,12 @@ import { useTerlihat } from './Gerak.jsx'
 const H = 400
 const T = { atas: 34, kanan: 92, bawah: 46, kiri: 74 }
 
-function tandaLinear(maks) {
-  const kasar = maks / 4
+function tandaLinear(maks, min) {
+  const kasar = (maks - min) / 4
   const pangkat = 10 ** Math.floor(Math.log10(kasar))
   const langkah = [1, 2, 2.5, 5, 10].find((m) => m * pangkat >= kasar) * pangkat
   const t = []
-  for (let v = 0; v <= maks * 1.001; v += langkah) t.push(v)
+  for (let i = Math.ceil(min / langkah); i * langkah <= maks * 1.001; i++) t.push(i * langkah)
   return t
 }
 
@@ -28,12 +28,12 @@ export default function Grafik({ judul, seri, log, format, sumbuY, berkas, xMaks
     return () => p.disconnect()
   }, [])
   const semua = seri.flatMap((s) => s.titik.map((p) => p[1]))
-  const bawah = log ? Math.floor(Math.log10(Math.min(...semua))) : 0
-  const maks = Math.max(...semua)
+  const bawah = log ? Math.floor(Math.log10(Math.min(...semua))) : Math.min(0, ...semua) * 1.06
+  const maks = Math.max(...semua, log ? -Infinity : 0)
   const atas = log ? Math.max(Math.ceil(Math.log10(maks)), bawah + 1) : maks * 1.06
   const sx = (v) => T.kiri + ((v - xMin) / Math.max(1, xMaks - xMin)) * (W - T.kiri - T.kanan)
   const sy = (v) => H - T.bawah - (((log ? Math.log10(v) : v) - bawah) / (atas - bawah)) * (H - T.atas - T.bawah)
-  const tanda = log ? Array.from({ length: atas - bawah + 1 }, (_, i) => 10 ** (bawah + i)).filter((_, i) => (atas - bawah > 7 ? i % 2 === 0 : true)) : tandaLinear(maks)
+  const tanda = log ? Array.from({ length: atas - bawah + 1 }, (_, i) => 10 ** (bawah + i)).filter((_, i) => (atas - bawah > 7 ? i % 2 === 0 : true)) : tandaLinear(maks, bawah)
   const xs = Array.from({ length: xMaks - xMin + 1 }, (_, i) => i + xMin)
 
   const cari = (e) => {
@@ -88,12 +88,12 @@ export default function Grafik({ judul, seri, log, format, sumbuY, berkas, xMaks
   return (
     <figure className="grafik" ref={ref} data-lihat={lihat || undefined}>
       <figcaption><h3 id={id}>{judul}</h3><button className="tautan" onClick={simpan}>Unduh PNG</button></figcaption>
-      <div className="grafik-atas">{kendali}<ul className="legenda">{seri.map((s) => (
+      <div className="grafik-atas">{kendali}{seri.length > 1 && <ul className="legenda">{seri.map((s) => (
         <li key={s.nama}><svg width="30" height="12" aria-hidden="true"><path d="M0 6h30" className={`garis ${s.kelas}`} strokeDasharray={s.putus} />{s.bentuk === 'bulat' && <circle cx="15" cy="6" r="4.5" className={`titik ${s.kelas}`} />}{s.bentuk === 'kotak' && <rect x="10.5" y="1.5" width="9" height="9" className={`titik ${s.kelas}`} />}</svg>{s.nama}</li>
-      ))}</ul></div>
+      ))}</ul>}</div>
       <div className="bidang">
         <svg ref={svg} viewBox={`0 0 ${W} ${H}`} role="img" aria-labelledby={id} tabIndex="0" onPointerMove={cari} onPointerDown={cari} onPointerLeave={() => setX(null)} onKeyDown={tombol} onBlur={() => setX(null)}>
-          {tanda.map((v) => <g key={v}><line className="kisi" x1={T.kiri} x2={W - T.kanan} y1={sy(v)} y2={sy(v)} /><text className="tanda" x={T.kiri - 10} y={sy(v) + 4} textAnchor="end">{format(v)}</text></g>)}
+          {tanda.map((v) => <g key={v}><line className={v === 0 && bawah < 0 ? 'kisi nol' : 'kisi'} x1={T.kiri} x2={W - T.kanan} y1={sy(v)} y2={sy(v)} /><text className="tanda" x={T.kiri - 10} y={sy(v) + 4} textAnchor="end">{format(v)}</text></g>)}
           {xs.map((v) => <text key={v} className="tanda" x={sx(v)} y={H - T.bawah + 20} textAnchor="middle">{v}</text>)}
           <text className="nama-sumbu" x={(T.kiri + W - T.kanan) / 2} y={H - 6} textAnchor="middle">Jumlah pemain (n)</text>
           <text className="nama-sumbu" x={4} y={14}>{sumbuY}</text>

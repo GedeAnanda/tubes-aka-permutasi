@@ -4,11 +4,13 @@ import { pasangGulir } from './gulir.js'
 import { Judul } from './Gerak.jsx'
 import Pembuka from './Pembuka.jsx'
 import Papan from './Papan.jsx'
+import Soal from './Soal.jsx'
 import CaraKerja from './CaraKerja.jsx'
-import AduCepat from './AduCepat.jsx'
 import Analisis from './Analisis.jsx'
+import AduCepat from './AduCepat.jsx'
+import Kesimpulan from './Kesimpulan.jsx'
 
-const MENU = [['papan', 'Papan'], ['cara-kerja', 'Cara kerja'], ['adu-cepat', 'Adu cepat'], ['analisis', 'Analisis']]
+const MENU = [['papan', 'Papan'], ['permutasi', 'Permutasi'], ['cara-kerja', 'Cara kerja'], ['analisis', 'Analisis'], ['adu-cepat', 'Adu cepat']]
 const KUNCI = 'papan-formasi.hasil.v2'
 
 function bacaSimpanan() {
@@ -71,9 +73,12 @@ export default function App() {
       </header>
       <main>
         <Papan info={info} tim={tim} klub={klub} setKlub={setKlub} formasi={formasi} setFormasi={setFormasi} mulai={mulai} siap={() => setSiap(true)} />
+        <Soal tim={tim} />
         <CaraKerja info={info} tim={tim} />
-        <AduCepat info={info} klub={klub} formasi={formasi} hasil={hasil} setHasil={simpanHasil} />
-        <Analisis info={info} hasil={hasil} />
+        <Analisis info={info} tim={tim} />
+        <AduCepat info={info} klub={klub} formasi={formasi} hasil={hasil} setHasil={simpanHasil}>
+          <Kesimpulan hasil={hasil} />
+        </AduCepat>
       </main>
       <footer className="kaki">
         <a className="kaki-ajak" href="#papan"><Judul sebagai="span" teks="Coba klub lain" /></a>

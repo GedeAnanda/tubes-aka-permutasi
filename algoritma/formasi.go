@@ -18,34 +18,17 @@ type Hasil struct {
 	Diperbarui int   `json:"diperbarui"` // berapa kali rekor skor pecah
 }
 
-// CariFormasi mencoba semua susunan dan menyimpan yang skornya tertinggi.
-// nilai[p][s] = skor pemain p kalau ditaruh di posisi s.
+// CariFormasi menjalankan algoritma yang dipilih, mulai dari susunan 0, 1, 2, …
+// nilai[p][j] = skor pemain p kalau ditaruh di posisi j.
 //
 // Menilai satu susunan butuh n penjumlahan, dan ada n! susunan, jadi
 // totalnya n·n! untuk kedua cara.
 func CariFormasi(cara Cara, nilai [][]int) Hasil {
 	n := len(nilai)
-	h := Hasil{Skor: -1 << 62, Susunan: make([]int, n)}
-
-	kunjungi := func(a []int) {
-		skor := 0
-		for s, p := range a {
-			skor += nilai[p][s]
-		}
-		h.Dicoba++
-		if skor > h.Skor {
-			h.Skor = skor
-			h.Diperbarui++
-			copy(h.Susunan, a)
-		}
-	}
-
 	if cara == Rekursif {
-		PermutasiRekursif(n, kunjungi)
-	} else {
-		PermutasiIteratif(n, kunjungi)
+		return PermutasiRekursif(urutanAwal(n), n, nilai)
 	}
-	return h
+	return PermutasiIteratif(urutanAwal(n), n, nilai)
 }
 
 // SkorSusunan menghitung total skor satu susunan.

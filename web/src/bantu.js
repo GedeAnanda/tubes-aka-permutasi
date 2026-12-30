@@ -49,4 +49,7 @@ export function namaPendek(nama) {
   return n.length > 14 ? n.split(' ').pop() : n
 }
 
+const POSISI = { GK: 'Kiper', CB: 'Bek', LB: 'Bek kiri', RB: 'Bek kanan', LWB: 'Bek sayap kiri', RWB: 'Bek sayap kanan', CDM: 'Gelandang bertahan', CM: 'Gelandang', CAM: 'Gelandang serang', LM: 'Gelandang kiri', RM: 'Gelandang kanan', LW: 'Sayap kiri', RW: 'Sayap kanan', ST: 'Striker' }
+export const namaPosisi = (slot, s) => POSISI[slot?.[s]?.posisi] ?? `Posisi ${s}`
+
 export const gerakKurang = () => matchMedia('(prefers-reduced-motion: reduce)').matches

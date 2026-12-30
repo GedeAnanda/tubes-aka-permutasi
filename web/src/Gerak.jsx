@@ -26,6 +26,19 @@ export function useDiLayar(batas = 0.35) {
   return [ref, ada]
 }
 
+// Menjalankan f sekali: saat browser senggang setelah halaman terbuka, atau
+// begitu elemennya mendekati layar. Dipakai untuk menyiapkan adegan 3D.
+export function sebelumTerlihat(el, tunda, f) {
+  let sudah = false
+  let id = 0
+  const jalan = () => { if (sudah) return; batal(); f() }
+  const p = new IntersectionObserver(([e]) => { if (e.isIntersecting) jalan() }, { rootMargin: '160% 0px' })
+  const t = setTimeout(() => { if (window.requestIdleCallback) id = requestIdleCallback(jalan, { timeout: 1500 }); else jalan() }, tunda)
+  const batal = () => { sudah = true; p.disconnect(); clearTimeout(t); if (id) cancelIdleCallback(id) }
+  p.observe(el)
+  return batal
+}
+
 // Judul: kata naik satu per satu dari balik garisnya.
 export function Judul({ teks, sebagai: T = 'h2', buka, kelas = '' }) {
   const [ref, lihat] = useTerlihat(0.4)
