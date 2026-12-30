@@ -11,7 +11,7 @@ const dengar = (f) => { panggung.pendengar.add(f); return () => panggung.pendeng
 const SERI = 0.02 // beda di bawah 2% dihitung seri, sama dengan papan skor
 
 const Bola = () => (
-  <svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19" fill="#fff" /><g fill="#062f33"><path d="m20 12 7.6 5.5-2.9 8.9h-9.4l-2.9-8.9Z" /><path d="M14 2.200 20 6l6-3.800A19 19 0 0 0 14 2.200ZM1.700 15.300 7 20l-4 6.500a19 19 0 0 1-1.300-11.200ZM38.300 15.300 33 20l4 6.500a19 19 0 0 0 1.300-11.200ZM9.500 35.800 13 30.500l5 8.400a19 19 0 0 1-8.500-3.100ZM30.500 35.800 27 30.500l-5 8.400a19 19 0 0 0 8.500-3.100Z" /></g></svg>
+  <svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19" fill="#fff" /><g fill="#0a2620"><path d="m20 12 7.6 5.5-2.9 8.9h-9.4l-2.9-8.9Z" /><path d="M14 2.200 20 6l6-3.800A19 19 0 0 0 14 2.200ZM1.700 15.300 7 20l-4 6.500a19 19 0 0 1-1.300-11.200ZM38.300 15.300 33 20l4 6.500a19 19 0 0 0 1.300-11.200ZM9.500 35.800 13 30.500l5 8.400a19 19 0 0 1-8.500-3.100ZM30.500 35.800 27 30.500l-5 8.400a19 19 0 0 0 8.500-3.100Z" /></g></svg>
 )
 
 // Papan skor: berapa ukuran n yang dimenangkan tiap cara, lalu tayangan ulang

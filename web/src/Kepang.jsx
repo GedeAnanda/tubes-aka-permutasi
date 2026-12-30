@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { faktorial, namaPendek, namaPosisi } from './bantu.js'
 
-export const WARNA_PEMAIN = ['#ffcf3f', '#17936a', '#ff8fc4', '#a884ff', '#eef6f2']
+export const WARNA_PEMAIN = ['#ecbb4e', '#1b946b', '#f191b1', '#a78ff2', '#f3f0e4']
 // Isi c[e] setelah susunan ke-i selesai dibuat.
 export const isiC = (l, e, i) => l.c[e] + (i > 0 && l.i === e ? 1 : 0)
 

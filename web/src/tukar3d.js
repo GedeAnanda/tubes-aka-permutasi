@@ -2,8 +2,8 @@
 // dan tidak pernah pindah; pemainnya yang berjalan saling bertukar tempat.
 // Letak setiap lingkaran mengikuti kolom papan posisi di bawahnya.
 import * as THREE from 'three'
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 import { gerakKurang } from './bantu.js'
+import { pantulanStudio } from './cahaya3d.js'
 import { Lapangan, panggung } from './lapangan3d.js'
 
 const FOV = 18
@@ -21,7 +21,7 @@ const RUMPUT = `
   float kapsul(vec2 p, vec2 a, vec2 b){ vec2 q=p-a, d=b-a; return length(q-d*clamp(dot(q,d)/dot(d,d),0.,1.)); }
   float kotak(vec2 p, vec2 h, float r){ vec2 q=abs(p)-h+r; return length(max(q,0.))+min(max(q.x,q.y),0.)-r; }
   vec3 rumput(vec2 p){
-    vec3 w=mix(vec3(.028,.27,.092),vec3(.052,.37,.135),mod(floor((p.x+120.)/5.5),2.));
+    vec3 w=mix(vec3(.016,.185,.075),vec3(.032,.275,.115),mod(floor((p.x+120.)/5.5),2.));
     w=mix(w,vec3(.86),smoothstep(.24,.1,abs(kotak(p,uSetengah-1.1,1.6)))*.8);
     for(int i=0;i<2;i++){
       float e=(p.x-uJejak[i].x)/(uJejak[i].y-uJejak[i].x+1e-4);
@@ -68,16 +68,14 @@ export class Tukar3D {
     wadah.appendChild(this.r.domElement)
 
     this.adegan = new THREE.Scene()
-    const pm = new THREE.PMREMGenerator(this.r)
-    this.adegan.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture
-    this.adegan.environmentIntensity = 0.5
-    pm.dispose()
+    this.adegan.environment = pantulanStudio(this.r)
+    this.adegan.environmentIntensity = 0.62
     this.kamera = new THREE.PerspectiveCamera(FOV, 1)
     const utama = new THREE.DirectionalLight('#fff3da', 2.5)
     utama.position.set(-30, 34, 30)
-    const tepi = new THREE.DirectionalLight('#8ff0dc', 2.2)
+    const tepi = new THREE.DirectionalLight('#ffe3ab', 2.6)
     tepi.position.set(26, 20, -34)
-    this.adegan.add(utama, tepi, new THREE.HemisphereLight('#d9fff4', '#1a7a45', 0.55))
+    this.adegan.add(utama, tepi, new THREE.HemisphereLight('#eef7ea', '#175c3a', 0.45))
 
     const isi = (n, f) => ({ value: Array.from({ length: n }, f) })
     this.u = {
@@ -113,8 +111,13 @@ export class Tukar3D {
     this.atas.rotation.x = -Math.PI / 2
     // sisi potongan: rumput di tepi atas, lalu tanah
     this.sisi = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.ShaderMaterial({
-      vertexShader: 'varying float vY; varying vec3 vN; void main(){ vY=position.z; vN=normal; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
-      fragmentShader: `varying float vY; varying vec3 vN; void main(){ float t=vY/${TEBAL.toFixed(2)}; vec3 w=mix(vec3(.02,.075,.062),vec3(.035,.15,.10),smoothstep(0.,.75,t)); w=mix(w,vec3(.045,.34,.12),smoothstep(.72,.86,t)); gl_FragColor=vec4(w*(.75+.25*abs(vN.y)),1.);${akhir}}`,
+      vertexShader: 'varying float vY; varying vec3 vN; varying float vX; void main(){ vX=position.x; vY=position.z; vN=normal; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+      fragmentShader: `varying float vY; varying vec3 vN; varying float vX;
+        // alas zamrud yang dipoles dengan satu pita emas
+        void main(){ float t=vY/${TEBAL.toFixed(2)}; float kilap=pow(.5+.5*sin(vX*.21+1.1),6.); float kecil=pow(.5+.5*sin(vX*.47-.6),10.);
+          vec3 w=mix(vec3(.006,.026,.020),vec3(.016,.066,.048),smoothstep(0.,.6,t))+vec3(.05,.11,.08)*kilap*smoothstep(.05,.5,t)*.55;
+          vec3 e=mix(vec3(.36,.19,.045),vec3(1.,.74,.32),.25+.6*kilap+.25*kecil)*(.7+.5*smoothstep(.6,.76,t));
+          w=mix(w,e,smoothstep(.58,.61,t)*(1.-smoothstep(.77,.80,t))); w=mix(w,vec3(.026,.20,.08),smoothstep(.80,.88,t)); gl_FragColor=vec4(w*(.72+.28*abs(vN.y)),1.);${akhir}}`,
     }))
     this.sisi.rotation.x = -Math.PI / 2
     this.sisi.position.y = -TEBAL
@@ -168,8 +171,10 @@ export class Tukar3D {
       const badan = new THREE.Group()
       const baju = this.bahan.putih.clone()
       baju.color.set(warna[p])
-      const nomor = this.bahanNomor(pemain?.[p]?.nomor || p + 1, p === 1 ? '#ffffff' : '#07292c')
-      for (const [bentuk, bahan, induk] of [['alas', baju, g], ['bawah', this.bahan.putih, badan], ['baju', baju, badan], ['kulit', this.bahan.kayu, badan], ['rambut', this.bahan.rambut, badan], ['nomor', nomor, badan]]) induk.add(new THREE.Mesh(this.bentuk[bentuk], bahan))
+      baju.roughness = 0.26
+      baju.clearcoat = 0.9
+      const nomor = this.bahanNomor(pemain?.[p]?.nomor || p + 1, p === 1 ? '#ffffff' : '#0a2620')
+      for (const [bentuk, bahan, induk] of [['alas', baju, g], ['cincin', this.bahan.emas, g], ['bawah', this.bahan.putih, badan], ['baju', baju, badan], ['kulit', this.bahan.kayu, badan], ['rambut', this.bahan.rambut, badan], ['nomor', nomor, badan]]) induk.add(new THREE.Mesh(this.bentuk[bentuk], bahan))
       g.add(badan)
       this.adegan.add(g)
       this.u.uWarna.value[p].set(warna[p])

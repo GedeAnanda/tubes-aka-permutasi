@@ -2,10 +2,10 @@
 // penjumlahan. Letak menara mengikuti larik c, jadi kelompoknya sama dengan
 // pemanggilan heap(k): lapangan n pemain adalah n buah lapangan n - 1 pemain.
 import * as THREE from 'three'
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import gsap from 'gsap'
 import { faktorial, gerakKurang } from './bantu.js'
+import { bahanEmas, MALAM, pantulanStudio } from './cahaya3d.js'
 import { panggung } from './lapangan3d.js'
 
 const V = (...a) => new THREE.Vector3(...a)
@@ -72,10 +72,8 @@ export class Menara3D {
     wadah.appendChild(this.r.domElement)
 
     this.adegan = new THREE.Scene()
-    const pm = new THREE.PMREMGenerator(this.r)
-    this.adegan.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture
-    this.adegan.environmentIntensity = 0.42
-    pm.dispose()
+    this.adegan.environment = pantulanStudio(this.r)
+    this.adegan.environmentIntensity = 0.6
     this.kamera = new THREE.PerspectiveCamera(FOV, 1, 1, 1000)
     this.sinar = new THREE.DirectionalLight('#fff1d6', 2.6)
     this.sinar.castShadow = true
@@ -83,10 +81,10 @@ export class Menara3D {
     this.sinar.shadow.radius = 5
     this.sinar.shadow.bias = -0.0006
     this.sinar.shadow.normalBias = 0.05
-    const tepi = new THREE.DirectionalLight('#7fe9d4', 1.1)
+    const tepi = new THREE.DirectionalLight('#ffdf9f', 1.5)
     tepi.position.set(10, 6, -14)
     this.adegan.add(this.sinar, this.sinar.target, tepi)
-    const lantai = new THREE.Mesh(new THREE.PlaneGeometry(1200, 1200).rotateX(-Math.PI / 2), new THREE.ShadowMaterial({ color: '#00090b', opacity: 0.55 }))
+    const lantai = new THREE.Mesh(new THREE.PlaneGeometry(1200, 1200).rotateX(-Math.PI / 2), new THREE.ShadowMaterial({ color: '#010806', opacity: 0.6 }))
     lantai.position.y = -0.16
     lantai.receiveShadow = true
     this.adegan.add(lantai)
@@ -100,11 +98,30 @@ export class Menara3D {
         .replace('#include <common>', '#include <common>\nattribute float aMulai; uniform float uT;')
         .replace('#include <begin_vertex>', `float g=clamp((uT-aMulai)/${TUMBUH},0.,1.); float e=1.-pow(1.-g,3.); vec3 transformed=position*smoothstep(0.,.3,g); transformed.y+=(1.-e)*7.;`)
     }
-    this.bahan = new THREE.MeshStandardMaterial({ roughness: 0.42 })
+    this.bahan = new THREE.MeshPhysicalMaterial({ roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.1, envMapIntensity: 0.9 })
     this.bahan.onBeforeCompile = jatuh
+    // pantulan di lantai: menara yang sama dibalik, makin ke bawah makin hilang
+    this.bahanCermin = new THREE.MeshStandardMaterial({ roughness: 0.5, envMapIntensity: 0.5 })
+    this.bahanCermin.onBeforeCompile = (s) => {
+      jatuh(s)
+      s.uniforms.uMalam = { value: new THREE.Color(MALAM) }
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying float vDalam;').replace('#include <project_vertex>', '#include <project_vertex>\nvDalam=(instanceMatrix*vec4(transformed,1.)).y;')
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vDalam; uniform vec3 uMalam;').replace('#include <tonemapping_fragment>', 'gl_FragColor.rgb=mix(gl_FragColor.rgb*.42,uMalam,smoothstep(0.,1.9,vDalam));\n#include <tonemapping_fragment>')
+    }
+    this.bahanCermin.customProgramCacheKey = () => 'cermin'
+    this.emas = bahanEmas({ envMapIntensity: 1.3 })
+    // berkas cahaya emas di menara dengan skor tertinggi
+    this.berkas = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.86, 1, 40, 1, true).translate(0, 0.5, 0), new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, uniforms: { uKuat: { value: 0 } },
+      vertexShader: 'varying vec2 vUv; varying vec3 vN, vA; void main() { vUv = uv; vN = normalMatrix * normal; vec4 p = modelViewMatrix * vec4(position, 1.); vA = -p.xyz; gl_Position = projectionMatrix * p; }',
+      fragmentShader: 'uniform float uKuat; varying vec2 vUv; varying vec3 vN, vA; void main() { float t = pow(abs(dot(normalize(vN), normalize(vA))), 1.4); float k = pow(clamp(1. - vUv.y, 0., 1.), 1.7) * t * uKuat; gl_FragColor = vec4(vec3(1., .74, .32) * k, k * .5); }',
+    }))
+    this.berkas.frustumCulled = false
+    this.berkas.visible = false
+    this.adegan.add(this.berkas)
     this.bahanBayang = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking })
     this.bahanBayang.onBeforeCompile = jatuh
-    this.bahanAlas = new THREE.MeshStandardMaterial({ color: '#0f474b', roughness: 0.9, envMapIntensity: 0.5 })
+    this.bahanAlas = new THREE.MeshPhysicalMaterial({ color: '#0a2c22', roughness: 0.22, clearcoat: 1, clearcoatRoughness: 0.08, envMapIntensity: 0.8, transparent: true, opacity: 0.86 })
 
     this.pengamat = new ResizeObserver(() => this.ukuran())
     this.pengamat.observe(wadah)
@@ -188,7 +205,23 @@ export class Menara3D {
     alas.receiveShadow = true
     alas.frustumCulled = false
     this.alas = alas
-    this.adegan.add(balok, alas)
+    // bingkai emas tipis di sekeliling setiap alas
+    const bingkai = new THREE.InstancedMesh(new RoundedBoxGeometry(ax + 0.26, 0.09, az + 0.26, 2, 0.04), this.emas, n)
+    GESER[n].forEach(([x, z], d) => bingkai.setMatrixAt(d, m.makeTranslation(x + ax / 2 - SELA / 2, -0.135, z - az / 2 + SELA / 2)))
+    bingkai.frustumCulled = false
+    this.bingkaiEmas = bingkai
+    this.adegan.add(balok, alas, bingkai)
+    this.cermin = null
+    if (n < 7) {
+      const c = new THREE.InstancedMesh(balok.geometry, this.bahanCermin, banyak * n)
+      c.instanceMatrix = balok.instanceMatrix
+      c.instanceColor = balok.instanceColor
+      c.scale.y = -1
+      c.position.y = -0.32
+      c.frustumCulled = false
+      this.cermin = c
+      this.adegan.add(c)
+    }
 
     this.pusat = V(lx / 2 - SELA / 2, (TINGGI * n) / 2, -lz / 2 + SELA / 2)
     this.kotakIsi = V(lx / 2, (TINGGI * n) / 2 + 0.1, lz / 2)
@@ -296,6 +329,14 @@ export class Menara3D {
       v.set(x, TINGGI * this.n + 0.15, z).project(this.kamera)
       el.style.transform = `translate(-50%, -100%) translate(${(((v.x + 1) / 2) * w).toFixed(1)}px, ${(((1 - v.y) / 2) * h).toFixed(1)}px)`
     }
+    const terang = this.label.find((l) => l.el.dataset.tinggi !== undefined)
+    this.berkas.visible = !!terang
+    if (terang) {
+      const [x, z] = this.tempat[terang.i]
+      this.berkas.position.set(x, TINGGI * this.n, z)
+      this.berkas.scale.set(1, 1.5 + this.kotakIsi.y * 0.9 + this.kotakIsi.z * 0.14, 1)
+      this.berkas.material.uniforms.uKuat.value = (this.diam ? 1 : Math.min(1, Math.max(0, (detik - this.selesai + 0.2) * 1.6)) * (0.9 + 0.1 * Math.sin(detik * 1.7))) * 0.75
+    }
     for (const { el, i } of this.label) {
       taruh(el, i)
       el.style.opacity = this.diam ? 1 : Math.min(1, Math.max(0, (detik - this.selesai + 0.5) * 3))
@@ -313,7 +354,7 @@ export class Menara3D {
   }
 
   buangBalok() {
-    for (const m of [this.balok, this.alas]) if (m) { this.adegan.remove(m); m.geometry.dispose(); m.dispose() }
+    for (const m of [this.balok, this.cermin, this.alas, this.bingkaiEmas]) if (m) { this.adegan.remove(m); m.geometry.dispose(); m.dispose() }
   }
 
   buang() {
@@ -325,7 +366,7 @@ export class Menara3D {
     this.pandang.disconnect()
     this.buangBalok()
     this.adegan.traverse((o) => { o.geometry?.dispose(); o.material?.dispose?.() })
-    for (const b of [this.bulat, this.kotak, this.bahan, this.bahanBayang, this.bahanAlas]) b.dispose()
+    for (const b of [this.bulat, this.kotak, this.bahan, this.bahanCermin, this.emas, this.bahanBayang, this.bahanAlas]) b.dispose()
     this.r.dispose()
     this.r.domElement.remove()
   }

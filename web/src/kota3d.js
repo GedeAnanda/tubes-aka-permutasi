@@ -104,7 +104,7 @@ export class Kota {
             // potongan rumput sama dengan stadion utama: lajur tegak, sedikit kotak
             float petak = mod(floor((p.x + 52.5) / 7.5), 2.) * .86 + mod(floor((p.y + 34.) / 8.5), 2.) * .14;
             float halus = 1. - smoothstep(4., 11., fwidth(p.x));
-            w = mix(vec3(.045, .30, .115), vec3(.105, .50, .21), mix(.5, petak, halus));
+            w = mix(vec3(.028, .24, .095), vec3(.075, .42, .18), mix(.5, petak, halus));
             w *= 1.22 - .5 * smoothstep(12., 66., length(p * vec2(.8, 1.)));
             float g = garis(kotak(p, vec2(52.5, 34.)), 1.) + garis(length(p) - 9.15, 1.);
             if (abs(p.y) < 34.) g += garis(p.x, 1.);
@@ -112,9 +112,9 @@ export class Kota {
             if (q.x > 0.) g += garis(kotak(q, vec2(16.5, 20.16)), 1.);
             w = mix(w, vec3(.92), min(1., g) * .85);
           } else if (vJenis < 1.5) {
-            w = vec3(.010, .10, .085);
+            w = vec3(.010, .068, .046);
           } else if (vJenis > 3.5) {
-            w = vec3(.05, .17, .165);
+            w = vec3(.05, .13, .10);
           } else if (vJenis < 2.5) {
             // penonton: satu petak kecil per orang, dirata-ratakan kalau terlalu jauh
             float lurus = 1. - smoothstep(34., 38., abs(vP.z));
@@ -122,23 +122,23 @@ export class Kota {
             vec2 sel = floor(vec2(abs(vP.x) > ${HX}. ? vP.z : vP.x, vPeta.y * 24.) + .5);
             float r = acak(sel + vAcak * 91.);
             float rapat = 1. - smoothstep(.9, 3.2, fwidth(vP.x) + fwidth(vP.z));
-            vec3 biasa = mix(vec3(.022, .125, .125), r < .35 ? vec3(.01, .06, .065) : r < .7 ? vec3(.05, .24, .22) : vec3(.15, .26, .25), rapat * .85);
+            vec3 biasa = mix(vec3(.030, .105, .070), r < .35 ? vec3(.008, .045, .032) : r < .7 ? vec3(.035, .17, .115) : vec3(.30, .24, .14), rapat * .85);
             w = biasa;
             w = mix(w, vec3(.022, .075, .42) * mix(1., .7 + .6 * r, rapat), kiri);
             w = mix(w, vec3(.42, .048, .016) * mix(1., .7 + .6 * r, rapat), kanan);
             w *= .62 + .55 * vPeta.y;
-            w += vec3(.02, .085, .045) * pow(1. - vPeta.y, 3.); // pantulan rumput
+            w += vec3(.02, .085, .045) * pow(clamp(1. - vPeta.y, 0., 1.), 3.); // pantulan rumput
             float kilat = step(.9965, acak(sel + floor(uWaktu * 8. + r * 40.) * .173 + vAcak * 17.)) * rapat;
-            w = mix(w, vec3(1.), kilat * .9);
-            w *= 1. + vRamai * 1.5;
+            w = mix(w, vec3(3.2, 2.9, 2.3), kilat * .9);
+            w *= 1. + vRamai * .8;
             // pita lampu di bibir stadion
-            w = mix(w, vec3(.62, .95, .84), smoothstep(2.12, 2.4, vJenis));
+            w = mix(w, vec3(1.35, .98, .50), smoothstep(2.12, 2.4, vJenis));
           } else {
             // dinding luar diterangi dari atas, bersirip
             float sisi = abs(vP.x) / 105. > abs(vP.z) / 85. ? vP.z : vP.x;
             float sirip = mix(.78, step(.42, fract(sisi / 7.)) * .5 + .5, 1. - smoothstep(1.5, 5., fwidth(sisi)));
-            w = mix(vec3(.055, .30, .27) * sirip, vec3(.004, .035, .037), pow(vPeta.y, .6));
-            w = mix(w, vec3(.62, .95, .84), smoothstep(2.9, 2.6, vJenis));
+            w = mix(vec3(.30, .20, .085) * sirip, vec3(.006, .032, .024), pow(clamp(vPeta.y, 0., 1.), .6));
+            w = mix(w, vec3(1.35, .98, .50), smoothstep(2.9, 2.6, vJenis));
           }
           w *= .25 + .95 * vNyala + vRamai * .3;
           gl_FragColor = vec4(mix(w, uMalam, smoothstep(uKabut.x, uKabut.y, vJauh)), 1.);
@@ -168,7 +168,7 @@ export class Kota {
           vec4 m = modelViewMatrix * vec4(position.x, position.y * min(1., n * 2.5), position.z, 1.);
           vK = n * (1. - smoothstep(uKabut.x, uKabut.y, -m.z));
           float r = ombak(position.xz);
-          vK *= 1. + r * .8;
+          vK *= 1. + r * .35;
           gl_PointSize = n > .001 ? max(4.5, 60. * uTitik / -m.z) * (1. + r * .5) : 0.;
           gl_Position = projectionMatrix * m;
         }`,
@@ -198,7 +198,7 @@ export class Kota {
     const g = new THREE.BufferGeometry()
     g.setAttribute('position', new THREE.Float32BufferAttribute(titik, 3))
     g.setIndex(indeks)
-    this.pita = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: '#d3fff2', side: THREE.DoubleSide, transparent: true, toneMapped: false, fog: false }))
+    this.pita = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffdc96').multiplyScalar(1.3), side: THREE.DoubleSide, transparent: true, fog: false }))
   }
 
   // Tanah kota: jalan dengan lampu mobil yang berjalan, blok rumah, dan cahaya
@@ -248,7 +248,7 @@ export class Kota {
           float ke = dalam > .5 ? texture2D(uDenah, (petak + .5) / ${N}.).r : 1e6;
           float n = ke < .5 ? 1. : ke < 1e5 ? nyala(ke) : 0.;
           float pusat = length(vP / vec2(1.3, 1.));
-          vec3 w = vec3(.0022, .0165, .0185);
+          vec3 w = vec3(.0020, .0105, .0080);
           // blok rumah di petak yang belum (atau tidak) punya stadion
           float ramai = derau(vP / 420.) * .7 + derau(vP / 130.) * .3;
           ramai = smoothstep(.34, .74, ramai);
@@ -259,17 +259,17 @@ export class Kota {
             float r = acak(r2);
             vec2 g = fract(vP / uk) - .5 - (vec2(acak(r2 + 7.), acak(r2 + 13.)) - .5) * .62;
             float t = exp(-dot(g, g) * uk * uk / max(3.2, px * px * .55)) * min(1., 5. / (px * px));
-            rumah += mix(vec3(1., .70, .34), vec3(.62, .95, .90), step(.86, fract(r * 57.))) * t * step(.62 - .3 * ramai, r) * pow(fract(r * 131.), 2.4) * 1.5;
+            rumah += mix(vec3(1.1, .70, .30), vec3(1., .94, .78), step(.8, fract(r * 57.))) * t * step(.62 - .3 * ramai, r) * pow(fract(r * 131.), 2.4) * 1.5;
           }
           w += (rumah + vec3(1., .72, .42) * .012 * smoothstep(2., 7., px)) * (.12 + ramai) * (1. - smoothstep(.0, .5, n));
           // cahaya yang tumpah di sekeliling stadion
           float d = length(max(abs(f) - vec2(95., 75.), 0.)) - 10.;
-          w += n * vec3(.055, .235, .20) * exp(-max(d, 0.) / 15.) * (1. + ombak(no * sela) * 1.3);
+          w += n * vec3(.155, .150, .070) * exp(-max(d, 0.) / 15.) * (1. + ombak(no * sela) * 1.3);
           // jalan
           vec2 as2 = (floor(vP / sela) + .5) * sela;
           vec2 dj = vP - as2;
           float aspal = max(1. - smoothstep(9., 11. + px, abs(dj.x)), 1. - smoothstep(9., 11. + px, abs(dj.y)));
-          w = mix(w, vec3(.0045, .026, .029) + w * .35, aspal);
+          w = mix(w, vec3(.0045, .0175, .0135) + w * .35, aspal);
           w += (jalan(dj.x, vP.y, as2.x / sela.x, px) + jalan(dj.y, vP.x, as2.y / sela.y + 71., px)) * mix(.85, .45, smoothstep(2., 7., px));
           // makin jauh dari pusat makin sepi, lalu larut ke kabut
           w = mix(w, uMalam, smoothstep(uJari * 1.1 + 700., uJari * 1.5 + 2600., pusat) * .8);
@@ -324,7 +324,7 @@ export class Kota {
             v *= mix(1.6, 1., smoothstep(0., .25, te));
           }
           float w = floor(acak(k + .45) * 4.);
-          vec3 warna = w < 1. ? vec3(1., .66, .10) : w < 2. ? vec3(.95, .92, .82) : w < 3. ? vec3(.22, .42, 1.) : vec3(1., .22, .07);
+          vec3 warna = 1.7 * (w < 1. ? vec3(1., .62, .14) : w < 2. ? vec3(1., .90, .66) : w < 3. ? vec3(1., .74, .30) : vec3(.95, .93, .86));
           vW = mix(warna, vec3(1., .95, .85), .55 * exp(-te * 3.)) * v * uPesta * (1. + .6 * tegak);
           gl_PointSize = v > .003 ? uTitik * .0085 * (1. - .55 * aLedak.z) : 0.;
           gl_Position = vec4(p, 0., 1.);
@@ -360,7 +360,7 @@ export class Kota {
           vSisi = abs(dot(normalize(normalMatrix * n), normalize(-m.xyz)));
           gl_Position = projectionMatrix * m;
         }`,
-      fragmentShader: 'uniform float uTanah; varying float vT, vN, vSisi; void main() { gl_FragColor = vec4(vec3(.20, .52, .46) * pow(1. - vT, 1.7) * pow(vSisi, 2.2) * vN * uTanah * .34, 1.); }',
+      fragmentShader: 'uniform float uTanah; varying float vT, vN, vSisi; void main() { gl_FragColor = vec4(vec3(.52, .42, .22) * pow(clamp(1. - vT, 0., 1.), 1.7) * pow(clamp(vSisi, 0., 1.), 2.2) * vN * uTanah * .34, 1.); }',
     }))
   }
 

@@ -1,9 +1,9 @@
 // Stadion mini 3D. Bidak ke-p adalah pemain ke-p; susunan[s] = pemain di posisi s.
 import * as THREE from 'three'
 import gsap from 'gsap'
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { gerakKurang, namaPendek } from './bantu.js'
+import { bahanEmas, EMAS, MALAM, Olahan, pantulanStudio } from './cahaya3d.js'
 import { Tribun } from './tribun3d.js'
 import { Kota } from './kota3d.js'
 
@@ -13,8 +13,6 @@ gsap.ticker.lagSmoothing(0)
 const P = 105
 const L = 68
 const WARNA = { iteratif: '#2f62f5', rekursif: '#ee4a1e' }
-const KUNING = '#ffcf3f'
-const MALAM = '#04282b'
 
 const halus = (t) => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2)
 const tempat = (slot) => new THREE.Vector3((50 - slot.y) * 1.02, 0, (slot.x - 50) * 0.79)
@@ -29,8 +27,8 @@ function gambarCahaya() {
   const g = c.createRadialGradient(128, 128, 0, 128, 128, 128)
   g.addColorStop(0, 'rgba(255,252,238,1)')
   g.addColorStop(0.12, 'rgba(255,246,214,.55)')
-  g.addColorStop(0.4, 'rgba(190,235,225,.13)')
-  g.addColorStop(1, 'rgba(120,220,210,0)')
+  g.addColorStop(0.4, 'rgba(255,232,190,.12)')
+  g.addColorStop(1, 'rgba(255,220,160,0)')
   c.fillStyle = g
   c.fillRect(0, 0, 256, 256)
   return new THREE.CanvasTexture(k)
@@ -109,18 +107,15 @@ export class Lapangan {
     this.r.shadowMap.enabled = true
     this.r.shadowMap.type = THREE.PCFShadowMap
     this.r.shadowMap.autoUpdate = false
-    this.r.toneMapping = THREE.ACESFilmicToneMapping
-    this.r.toneMappingExposure = 1.05
-    this.r.setClearColor(MALAM)
     wadah.appendChild(this.r.domElement)
 
     this.adegan = new THREE.Scene()
+    this.adegan.background = new THREE.Color(MALAM)
     this.adegan.fog = new THREE.Fog(MALAM, 260, 620)
-    const pm = new THREE.PMREMGenerator(this.r)
-    this.adegan.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture
-    pm.dispose()
+    this.adegan.environment = pantulanStudio(this.r)
     this.kamera = new THREE.PerspectiveCamera(FOV, 1, 5, 900)
-    this.langit = new THREE.HemisphereLight('#bfeee6', '#0d5a38', 0)
+    this.olahan = new Olahan(this.r, this.adegan, this.kamera, { kuat: 0.3, jari: 0.62, batas: 1, pajan: 0.92 })
+    this.langit = new THREE.HemisphereLight('#d8efe2', '#0d4a30', 0)
     this.adegan.add(this.langit)
 
     this.buatRumput()
@@ -153,7 +148,6 @@ export class Lapangan {
 
   // Menyusun shader dan tekstur selagi layar pembuka masih menutup.
   hangatkan() {
-    this.r.compile(this.adegan, this.kamera)
     this.gambar(performance.now())
   }
 
@@ -190,12 +184,12 @@ export class Lapangan {
     k.width = lebar * S
     k.height = tinggi * S
     const c = k.getContext('2d')
-    c.fillStyle = '#0e7a41'
+    c.fillStyle = '#0c5a36'
     c.fillRect(0, 0, k.width, k.height)
     c.translate(8 * S, 6 * S)
     // pola potongan rumput kotak-kotak
     for (let i = 0; i < 14; i++) for (let j = 0; j < 8; j++) {
-      c.fillStyle = i % 2 ? (j % 2 ? '#2fae63' : '#28a359') : (j % 2 ? '#1c8f4c' : '#178545')
+      c.fillStyle = i % 2 ? (j % 2 ? '#268c50' : '#218248') : (j % 2 ? '#166b3c' : '#115f34')
       c.fillRect((i * P * S) / 14, (j * L * S) / 8, (P * S) / 14 + 1, (L * S) / 8 + 1)
     }
     c.globalAlpha = 0.08
@@ -223,11 +217,11 @@ export class Lapangan {
     const t = new THREE.CanvasTexture(k)
     t.colorSpace = THREE.SRGBColorSpace
     t.anisotropy = this.r.capabilities.getMaxAnisotropy()
-    const rumput = new THREE.Mesh(new THREE.PlaneGeometry(lebar, tinggi), new THREE.MeshStandardMaterial({ map: t, roughness: 0.95, envMapIntensity: 0.1 }))
+    const rumput = new THREE.Mesh(new THREE.PlaneGeometry(lebar, tinggi), new THREE.MeshStandardMaterial({ map: t, roughness: 0.82, envMapIntensity: 0.12 }))
     rumput.rotation.x = -Math.PI / 2
     rumput.receiveShadow = true
     this.adegan.add(rumput)
-    const lintasan = new THREE.Mesh(new THREE.PlaneGeometry(150, 110), new THREE.MeshStandardMaterial({ color: '#0b4a45', roughness: 1, envMapIntensity: 0.1 }))
+    const lintasan = new THREE.Mesh(new THREE.PlaneGeometry(150, 110), new THREE.MeshStandardMaterial({ color: '#0b3529', roughness: 0.7, envMapIntensity: 0.1 }))
     lintasan.rotation.x = -Math.PI / 2
     lintasan.position.y = -0.12
     this.adegan.add(lintasan)
@@ -239,11 +233,11 @@ export class Lapangan {
     k.width = 2048
     k.height = 64
     const c = k.getContext('2d')
-    c.fillStyle = '#062f33'
+    c.fillStyle = '#04150f'
     c.fillRect(0, 0, 2048, 64)
     c.font = '800 46px "Sofia Sans Extra Condensed Variable", sans-serif'
     c.textBaseline = 'middle'
-    const isi = [['HEAP’S ALGORITHM', '#fff'], ['ITERATIF', '#86a8ff'], ['O(N · N!)', '#ffcf3f'], ['REKURSIF', '#ff8f6b'], ['11 PEMAIN', '#fff'], ['O(N · N!)', '#ffcf3f']]
+    const isi = [['HEAP’S ALGORITHM', '#fff6e0'], ['ITERATIF', '#86a8ff'], ['O(N · N!)', '#ffd27a'], ['REKURSIF', '#ff8f6b'], ['11 PEMAIN', '#fff6e0'], ['O(N · N!)', '#ffd27a']]
     const lebar = isi.map(([s]) => c.measureText(s).width)
     const sela = (2048 - lebar.reduce((a, b) => a + b, 0)) / isi.length
     let x = sela / 2
@@ -254,11 +248,12 @@ export class Lapangan {
     t.anisotropy = 8
     this.iklan = []
     this.bahanIklan = []
+    const bingkai = bahanEmas({ roughness: 0.32, envMapIntensity: 3 })
     for (const [w, x0, z, putar] of [[118, 0, -42.5, 0], [118, 0, 42.5, Math.PI], [80, 62.5, 0, -Math.PI / 2], [80, -62.5, 0, Math.PI / 2]]) {
       const peta = t.clone()
       peta.repeat.set(w / 92, 1)
-      const bahan = new THREE.MeshBasicMaterial({ map: peta, toneMapped: false })
-      const m = new THREE.Mesh(new THREE.BoxGeometry(w, 2.7, 0.5), [bahan, bahan, bahan, bahan, bahan, bahan])
+      const bahan = new THREE.MeshBasicMaterial({ map: peta })
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w, 2.7, 0.5), [bingkai, bingkai, bingkai, bingkai, bahan, bahan])
       m.position.set(x0, 1.35, z)
       m.rotation.y = putar
       this.adegan.add(m)
@@ -301,7 +296,7 @@ export class Lapangan {
     for (const x of [-1, 1]) for (const z of [-1, 1]) {
       const a = new THREE.Mesh(tiang, new THREE.MeshStandardMaterial({ color: '#fff' }))
       a.position.set((x * P) / 2, 2.5, (z * L) / 2)
-      const b = new THREE.Mesh(kain, new THREE.MeshStandardMaterial({ color: KUNING, side: THREE.DoubleSide }))
+      const b = new THREE.Mesh(kain, new THREE.MeshStandardMaterial({ color: EMAS, side: THREE.DoubleSide }))
       b.position.set((x * P) / 2, 4.9, (z * L) / 2)
       a.castShadow = b.castShadow = true
       this.adegan.add(a, b)
@@ -310,7 +305,7 @@ export class Lapangan {
 
   buatMenara() {
     const cahaya = gambarCahaya()
-    const besi = new THREE.MeshStandardMaterial({ color: '#3a6664', roughness: 0.6 })
+    const besi = new THREE.MeshStandardMaterial({ color: '#33584c', roughness: 0.5 })
     this.menara = []
     for (const [x, z] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
       const g = new THREE.Group()
@@ -341,13 +336,13 @@ export class Lapangan {
         transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
         uniforms: { uKuat: { value: 0 } },
         vertexShader: 'varying vec2 vUv; varying vec3 vN; varying vec3 vA; void main(){ vUv=uv; vN=normalMatrix*normal; vec4 p=modelViewMatrix*vec4(position,1.); vA=-p.xyz; gl_Position=projectionMatrix*p; }',
-        fragmentShader: 'uniform float uKuat; varying vec2 vUv; varying vec3 vN; varying vec3 vA; void main(){ float t=pow(abs(dot(normalize(vN),normalize(vA))),1.6); gl_FragColor=vec4(vec3(.78,1.,.93)*uKuat*pow(vUv.y,2.2)*t*.24,1.); }',
+        fragmentShader: 'uniform float uKuat; varying vec2 vUv; varying vec3 vN; varying vec3 vA; void main(){ float t=pow(min(1.,abs(dot(normalize(vN+1e-5),normalize(vA)))),1.6); gl_FragColor=vec4(vec3(1.,.93,.78)*uKuat*pow(clamp(vUv.y,0.,1.),2.2)*t*.16,1.); }',
       }))
       berkas.position.copy(pangkal)
       berkas.quaternion.setFromUnitVectors(V(0, -1, 0), tuju.clone().sub(pangkal).normalize())
       this.adegan.add(g, berkas)
 
-      const lampuArah = new THREE.DirectionalLight('#fff6e0', 0)
+      const lampuArah = new THREE.DirectionalLight('#fff2d8', 0)
       lampuArah.position.set(x * 62, 58, z * 50)
       lampuArah.castShadow = true
       lampuArah.shadow.mapSize.set(1024, 1024)
@@ -379,7 +374,7 @@ export class Lapangan {
       p[i * 3 + 1] = Math.random() * 7 - 3
       p[i * 3 + 2] = i % 2 ? Math.sin(s) * jauh : Math.round((Math.sin(s) * jauh) / petak) * petak
       if (Math.abs(p[i * 3]) < 118 && Math.abs(p[i * 3 + 2]) < 98) p[i * 3] += 240
-      c.set(['#ffd98a', '#ffcf9a', '#bff3ea', '#fff4d6'][i % 4]).multiplyScalar(0.35 + Math.random() * 0.65).toArray(w, i * 3)
+      c.set(['#ffcf7a', '#ffbf78', '#e6f0dc', '#fff0cc'][i % 4]).multiplyScalar(0.35 + Math.random() * 0.65).toArray(w, i * 3)
     }
     const g = new THREE.BufferGeometry()
     g.setAttribute('position', new THREE.BufferAttribute(p, 3))
@@ -486,7 +481,7 @@ export class Lapangan {
     if (!this.balap) return
     this.balap.babak = babak
     if (babak === 'usai') {
-      this.tribun.koreo(juara ? juara.toUpperCase() : 'SERI', { latar: juara ? WARNA[juara] : KUNING, warna: juara ? '#ffffff' : '#062f33', langsung: this.diam })
+      this.tribun.koreo(juara ? juara.toUpperCase() : 'SERI', { latar: juara ? WARNA[juara] : EMAS, warna: juara ? '#ffffff' : '#0a2620', langsung: this.diam })
       if (!this.diam) this.pesta()
     } else {
       gsap.killTweensOf(this.uKertas)
@@ -528,6 +523,7 @@ export class Lapangan {
         ? [V(MULAI_X - 6, 5.5 + ayun, lebur(19, 17)), V(MULAI_X + 11, 4.2, -6)]
         : [V(x - lebur(17 + maju * 5, 8), (11 + maju * 3) * jauh, lebur(34, 27) * jauh), V(x + lebur(6 - maju * 13, 5 - maju * 3), lebur(5.4, 6), -4 - maju * 10)]
     this.kamera.fov = lebur(FOV, 58)
+    this.olahan.pendar.strength = 0.3
     const k = this.balap.kam
     if (!k || this.diam) this.balap.kam = { p, l, t }
     else {
@@ -559,7 +555,7 @@ export class Lapangan {
       const sisi = i % 2 ? 1 : -1
       awal.set([sisi * (44 + Math.random() * 12), 1, (Math.random() - 0.5) * 30 - 20], i * 3)
       laju.set([-sisi * (6 + Math.random() * 34), 30 + Math.random() * 26, (Math.random() - 0.4) * 26, Math.random() * 6.28], i * 4)
-      c.set(['#ffcf3f', '#ffffff', '#5d8bff', '#ff6a3d', '#5fe0a8'][i % 5]).toArray(warna, i * 3)
+      c.set(['#f2c260', '#fff3d6', '#f7dc9c', '#d99a3a', '#ffffff'][i % 5]).toArray(warna, i * 3)
     }
     g.setAttribute('aAwal', new THREE.InstancedBufferAttribute(awal, 3))
     g.setAttribute('aLaju', new THREE.InstancedBufferAttribute(laju, 4))
@@ -597,6 +593,7 @@ export class Lapangan {
     titik(0.94, 0.75)(celana)
     this.bentuk = {
       alas: new THREE.LatheGeometry([[0, 0], [2.5, 0], [2.62, 0.18], [2.6, 0.42], [2.2, 0.85], [1.35, 1.12], [0, 1.18]].map(([x, y]) => new THREE.Vector2(x, y)), 48),
+      cincin: new THREE.TorusGeometry(2.56, 0.13, 10, 56).rotateX(Math.PI / 2).translate(0, 0.32, 0),
       bawah: mergeGeometries([kaki(pasang(kapsul(0.42, 1.7), [-0.56, 2.1, 0], -0.05)), kaki(pasang(kapsul(0.42, 1.7), [0.56, 2.1, 0], 0.05)), celana]),
       baju: mergeGeometries([badan, lengan(pasang(kapsul(0.4, 0.75), [-1.62, 6.7, 0], -0.42)), lengan(pasang(kapsul(0.4, 0.75), [1.62, 6.7, 0], 0.42))]),
       kulit: mergeGeometries([pasang(kapsul(0.33, 1.75), [-1.98, 5.55, 0.12], -0.26), pasang(kapsul(0.33, 1.75), [1.98, 5.55, 0.12], 0.26), pasang(new THREE.SphereGeometry(0.92, 28, 20), [0, 8.75, 0])]),
@@ -604,7 +601,7 @@ export class Lapangan {
       nomor: pasang(new THREE.CylinderGeometry(1.44, 1.3, 2.1, 20, 1, true, -0.62, 1.24).scale(1.12, 1, 0.76), [0, 6.05, 0.02]),
     }
     const cat = (color, roughness = 0.36) => new THREE.MeshPhysicalMaterial({ color, roughness, clearcoat: 0.55, clearcoatRoughness: 0.28, envMapIntensity: 0.55 })
-    this.bahan = { baju: cat('#fff'), kiper: cat('#fff'), putih: cat('#fbfbf7'), kayu: cat('#e2b488', 0.5), rambut: cat('#35231a', 0.6), gelap: cat('#0c2f33') }
+    this.bahan = { baju: cat('#fff'), kiper: cat('#fff'), putih: cat('#f7f3e6', 0.22), kayu: cat('#e2b488', 0.5), rambut: cat('#35231a', 0.6), gelap: cat('#0c2a22', 0.2), emas: bahanEmas({ envMapIntensity: 3 }) }
   }
 
   // Tekstur baju: pola di badan, lalu petak lengan, celana, dan kaus kaki.
@@ -642,7 +639,7 @@ export class Lapangan {
   // Warna jersey mengikuti klub.
   setKit(kit) {
     this.kit = kit
-    for (const [nama, isi] of [['baju', kit], ['kiper', { baju: kit.kiper[0], pola: '', celana: '#0c2f33' }]]) {
+    for (const [nama, isi] of [['baju', kit], ['kiper', { baju: kit.kiper[0], pola: '', celana: '#0c2a22' }]]) {
       this.bahan[nama].map?.dispose()
       this.bahan[nama].map = this.gambarBaju(isi)
       this.bahan[nama].needsUpdate = true
@@ -676,6 +673,7 @@ export class Lapangan {
       return m
     }
     pasang('alas', kiper ? this.bahan.gelap : this.bahan.putih, g).receiveShadow = true
+    pasang('cincin', this.bahan.emas, g).castShadow = false
     pasang('bawah', kiper ? this.bahan.kiper : this.bahan.baju)
     pasang('baju', kiper ? this.bahan.kiper : this.bahan.baju)
     pasang('kulit', this.bahan.kayu)
@@ -796,6 +794,7 @@ export class Lapangan {
     const { clientWidth: w, clientHeight: h } = this.wadah
     if (!w || !h) return
     this.r.setSize(w, h)
+    this.olahan.ukuran(w, h)
     this.kamera.aspect = w / h
     const dulu = this.tegak
     this.tegak = !this.balap && w / h < 0.9
@@ -867,20 +866,20 @@ export class Lapangan {
     const rata = this.nyala.reduce((a, c) => a + c, 0) / 4
     this.menara.forEach((m, i) => {
       const v = this.nyala[i]
-      m.lampu.color.setScalar(0.08 + v)
+      m.lampu.color.setScalar(0.08 + v * 3.4)
       m.sinar.opacity = v
       m.berkas.value = v
-      m.arah.intensity = v * m.kuat
+      m.arah.intensity = v * m.kuat * 0.82
     })
     this.langit.intensity = 0.12 + rata * 0.6
     this.adegan.environmentIntensity = 0.03 + rata * 0.22
-    this.bahanIklan.forEach((b2) => b2.color.setScalar(0.25 + rata * 0.75))
+    this.bahanIklan.forEach((b2) => b2.color.setScalar(0.25 + rata * 1.05))
     if (!this.diam) this.iklan.forEach((p) => { p.offset.x = (t / 26000) % 1 })
     this.tribun.gambar(t / 1000, rata)
 
     if (this.balap) {
       this.kameraBalap(t)
-      this.r.render(this.adegan, this.kamera)
+      this.olahan.gambar(t)
       if (!this.diam && !this.tahan) this.minta()
       return
     }
@@ -910,6 +909,8 @@ export class Lapangan {
       // tanah melebur ke warna langit supaya tepinya tidak terlihat dari jauh
       this.tanah.material.color.set('#010c0e').lerp(new THREE.Color(MALAM), Math.min(1, a * 1.4))
       const jauh = Math.max(0, jarak - 430)
+      // ratusan stadion sudah terang, jadi pendarnya dikecilkan
+      this.olahan.pendar.strength = lebur(0.3, this.tegak ? 0.1 : 0.2, a)
       this.kamera.near = Math.max(5, jarak * 0.12)
       this.kamera.far = 900 + jarak * 3
       this.adegan.fog.near = 260 + jauh * 1.2
@@ -927,7 +928,7 @@ export class Lapangan {
       this.tanah.visible = a < 0.97
     }
     this.kota.u.uWaktu.value = this.diam ? 0 : t / 1000
-    this.r.render(this.adegan, this.kamera)
+    this.olahan.gambar(t)
     this.tempelLabel()
 
     if (!this.diam || this.gerak.size) this.minta()
@@ -955,6 +956,7 @@ export class Lapangan {
     this.pandang.disconnect()
     removeEventListener('pointermove', this.tetikus)
     this.adegan.traverse((o) => { o.geometry?.dispose(); [o.material].flat().forEach((m) => { m?.map?.dispose(); m?.dispose?.() }) })
+    this.olahan.buang()
     this.r.dispose()
     this.r.domElement.remove()
     for (const b of this.bidak) b.label.remove()

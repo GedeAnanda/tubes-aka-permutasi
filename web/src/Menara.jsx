@@ -5,7 +5,7 @@ import { WARNA_PEMAIN } from './Kepang.jsx'
 import { Menara3D, semuaSusunan } from './menara3d.js'
 import { Segmen } from './Pilihan.jsx'
 
-const WARNA = [...WARNA_PEMAIN, '#4cc3d9', '#b9dc3f']
+const WARNA = [...WARNA_PEMAIN, '#56b9cf', '#b5cf63']
 
 // n! menara setinggi n: gambar dari n · n!.
 export default function Menara({ tim }) {

@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { ambil, angka } from './bantu.js'
+import { ambil } from './bantu.js'
 import { pasangGulir } from './gulir.js'
-import { Judul } from './Gerak.jsx'
 import Pembuka from './Pembuka.jsx'
 import Papan from './Papan.jsx'
 import Soal from './Soal.jsx'
@@ -9,6 +8,7 @@ import CaraKerja from './CaraKerja.jsx'
 import Analisis from './Analisis.jsx'
 import AduCepat from './AduCepat.jsx'
 import Kesimpulan from './Kesimpulan.jsx'
+import Kaki from './Kaki.jsx'
 
 const MENU = [['papan', 'Papan'], ['permutasi', 'Permutasi'], ['cara-kerja', 'Cara kerja'], ['analisis', 'Analisis'], ['adu-cepat', 'Adu cepat']]
 const KUNCI = 'papan-formasi.hasil.v2'
@@ -80,13 +80,7 @@ export default function App() {
           <Kesimpulan hasil={hasil} />
         </AduCepat>
       </main>
-      <footer className="kaki">
-        <a className="kaki-ajak" href="#papan"><Judul sebagai="span" teks="Coba klub lain" /></a>
-        <div className="kaki-ket">
-          <p>Tugas Besar Analisis Kompleksitas Algoritma 2026/2027. Topik 80, Generate Permutasi/Kombinasi.</p>
-          {info && <p>Data {info.sumber} dari FIFA Player Stats Database (Kaggle, bryanb), {angka(info.banyakPemain)} pemain. Algoritma dan pengukuran memakai {info.mesin.go.replace('go', 'Go ')} di {info.mesin.os}/{info.mesin.arsitektur}.</p>}
-        </div>
-      </footer>
+      <Kaki info={info} />
     </>
   )
 }

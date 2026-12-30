@@ -169,7 +169,7 @@ export default function Papan({ info, tim, klub, setKlub, formasi, setFormasi, m
       setHasil(h)
       const juara = h.hasil.iteratif ?? h.hasil.rekursif
       lap.current?.setSusunan(juara.susunan)
-      lap.current?.koreo(`SKOR ${juara.skor}`, { latar: '#ffcf3f', warna: '#062f33' })
+      lap.current?.koreo(`SKOR ${juara.skor}`, { latar: '#e8bf6a', warna: '#0a2620' })
       lap.current?.gol()
     } catch (e) {
       jalan = false

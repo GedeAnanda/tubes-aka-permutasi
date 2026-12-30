@@ -72,7 +72,7 @@ export class Tribun {
     g.setIndex(indeks)
     const datar = g.toNonIndexed()
     datar.computeVertexNormals()
-    adegan.add(new THREE.Mesh(datar, new THREE.MeshStandardMaterial({ color: '#0c4346', roughness: 0.95, side: THREE.DoubleSide, envMapIntensity: 0.3 })))
+    adegan.add(new THREE.Mesh(datar, new THREE.MeshStandardMaterial({ color: '#0d3128', roughness: 0.9, side: THREE.DoubleSide, envMapIntensity: 0.3 })))
   }
 
   buatPenonton(adegan) {
@@ -144,19 +144,19 @@ export class Tribun {
           vec2 q = vUv - .5;
           vec3 w;
           if (abs(q.x) < .475 * vLebar && abs(q.y) < .485) {
-            w = vKartu * (.9 + .1 * vAcak.y) * mix(.72, 1., vLebar);
+            w = vKartu * (.94 + .16 * vAcak.y) * mix(.72, 1., vLebar);
           } else {
             float kepala = length((q - vec2(0., .27)) * vec2(1., 1.25)) - .17;
             float badan = max(abs(q.x) - .34 + max(0., q.y + .05) * .7, q.y - .1);
             if (kepala > 0. && badan > 0.) discard;
-            vec3 baju = vAcak.x < .3 ? vec3(.02,.13,.14) : vAcak.x < .55 ? vec3(.05,.3,.29) : vAcak.x < .72 ? vec3(.62,.7,.66) : vAcak.x < .86 ? vec3(.04,.12,.62) : vec3(.72,.1,.03);
+            vec3 baju = vAcak.x < .3 ? vec3(.012,.075,.052) : vAcak.x < .56 ? vec3(.03,.19,.13) : vAcak.x < .7 ? vec3(.66,.6,.46) : vAcak.x < .78 ? vec3(.72,.43,.1) : vAcak.x < .9 ? vec3(.04,.12,.62) : vec3(.72,.1,.03);
             w = kepala < 0. ? mix(vec3(.2,.09,.05), vec3(.72,.46,.3), vAcak.y) : baju;
             w *= .55;
           }
           w *= vGelap * mix(.07, 1., uTerang);
           // kilat kamera ponsel sesekali
           float kilat = step(.9985, fract(vAcak.z * 91.7 + floor(uWaktu * 9. + vAcak.x * 50.) * .1373 * (vAcak.y + .3)));
-          w = mix(w, vec3(1.), kilat * step(length(q - vec2(0., .1)), .22) * .9);
+          w = mix(w, vec3(5., 4.6, 3.8), kilat * step(length(q - vec2(0., .1)), .22) * .9);
           gl_FragColor = vec4(w, 1.);
           #include <colorspace_fragment>
         }`,
@@ -185,7 +185,7 @@ export class Tribun {
     }
   }
 
-  lukis(c, teks, { latar = '#0d5c5a', warna = '#fffbe9', tegak } = {}) {
+  lukis(c, teks, { latar = '#0c4a37', warna = '#ffe9bd', tegak } = {}) {
     c.clearRect(0, 0, LEBAR, BARIS)
     const isi = (sisi, w) => { c.fillStyle = w; c.fillRect(SISI[sisi][0], 0, SISI[sisi][1], BARIS) }
     // sudut serong di sisi yang memegang angka
