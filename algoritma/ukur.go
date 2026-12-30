@@ -3,6 +3,7 @@ package algoritma
 import (
 	"context"
 	"runtime"
+	"slices"
 	"sort"
 	"time"
 )
@@ -48,8 +49,8 @@ func Ukur(ctx context.Context, skenario Skenario, nilai [][]int) (Baris, error) 
 	// Jalan pertama: pemanasan sekaligus memeriksa hasil keduanya sama.
 	hi := CariFormasi(Iteratif, nilai)
 	hr := CariFormasi(Rekursif, nilai)
-	b.Sama = hi.Skor == hr.Skor && hi.Dicoba == hr.Dicoba && hi.Diperbarui == hr.Diperbarui
-	b.Diperbarui = hi.Diperbarui
+	b.Sama = hi.Skor == hr.Skor && slices.Equal(hi.Susunan, hr.Susunan)
+	_, b.Diperbarui = HitungRekor(nilai)
 
 	b.Ulang = cariUlang(nilai)
 

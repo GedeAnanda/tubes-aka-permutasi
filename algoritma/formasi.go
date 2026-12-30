@@ -12,10 +12,8 @@ const (
 
 // Hasil pencarian formasi terbaik.
 type Hasil struct {
-	Skor       int   `json:"skor"`       // total skor terbaik
-	Susunan    []int `json:"susunan"`    // Susunan[s] = nomor pemain di posisi s
-	Dicoba     int   `json:"dicoba"`     // banyak susunan yang dinilai, selalu n!
-	Diperbarui int   `json:"diperbarui"` // berapa kali rekor skor pecah
+	Skor    int   `json:"skor"`    // total skor terbaik
+	Susunan []int `json:"susunan"` // Susunan[s] = nomor pemain di posisi s
 }
 
 // CariFormasi menjalankan algoritma yang dipilih, mulai dari susunan 0, 1, 2, …

@@ -23,16 +23,15 @@ func hanya(susunan ...[]int) [][]int {
 }
 
 // Setiap susunan dijadikan satu-satunya yang skornya n. Kalau algoritma selalu
-// menemukannya dan banyak percobaannya tepat n!, berarti semua n! susunan
-// dicoba dan tidak ada yang terulang.
-func TestSemuaSusunanDicobaSekali(t *testing.T) {
+// menemukannya, berarti tidak ada satu pun dari n! susunan yang terlewat.
+func TestSemuaSusunanDicoba(t *testing.T) {
 	for n := 1; n <= 7; n++ {
 		unik := map[string]bool{}
 		for _, d := range JejakIteratif(n) {
 			unik[fmt.Sprint(d.A)] = true
 			for _, cara := range []Cara{Iteratif, Rekursif} {
 				h := CariFormasi(cara, hanya(d.A))
-				if h.Skor != n || !reflect.DeepEqual(h.Susunan, d.A) || h.Dicoba != Faktorial(n) {
+				if h.Skor != n || !reflect.DeepEqual(h.Susunan, d.A) {
 					t.Fatalf("n=%d %s: susunan %v tidak ditemukan, hasil %+v", n, cara, d.A, h)
 				}
 			}
@@ -89,7 +88,7 @@ func TestSkorBenarBenarTerbaik(t *testing.T) {
 			mau := optimalDP(m)
 			for _, cara := range []Cara{Iteratif, Rekursif} {
 				h := CariFormasi(cara, m)
-				if h.Skor != mau || h.Dicoba != Faktorial(n) || SkorSusunan(m, h.Susunan) != mau {
+				if h.Skor != mau || SkorSusunan(m, h.Susunan) != mau {
 					t.Fatalf("n=%d %s: skor %d, harusnya %d", n, cara, h.Skor, mau)
 				}
 			}
@@ -99,8 +98,8 @@ func TestSkorBenarBenarTerbaik(t *testing.T) {
 
 func TestSkenario(t *testing.T) {
 	for n := 1; n <= 9; n++ {
-		if h := CariFormasi(Iteratif, NilaiTerbaik(n)); h.Diperbarui != 1 {
-			t.Errorf("n=%d terbaik: rekor pecah %d kali, harusnya 1", n, h.Diperbarui)
+		if dicoba, rekor := HitungRekor(NilaiTerbaik(n)); dicoba != Faktorial(n) || rekor != 1 {
+			t.Errorf("n=%d terbaik: dicoba %d, rekor pecah %d kali, harusnya %d dan 1", n, dicoba, rekor, Faktorial(n))
 		}
 		m := NilaiTerburuk(n)
 		jejak := JejakIteratif(n)
@@ -109,7 +108,8 @@ func TestSkenario(t *testing.T) {
 		if !reflect.DeepEqual(h.Susunan, akhir) {
 			t.Errorf("n=%d terburuk: terbaik %v, harusnya susunan terakhir %v", n, h.Susunan, akhir)
 		}
-		t.Logf("n=%d terburuk: rekor pecah %d kali dari %d susunan", n, h.Diperbarui, h.Dicoba)
+		dicoba, rekor := HitungRekor(m)
+		t.Logf("n=%d terburuk: rekor pecah %d kali dari %d susunan", n, rekor, dicoba)
 	}
 }
 

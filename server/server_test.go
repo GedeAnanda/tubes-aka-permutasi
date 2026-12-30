@@ -44,13 +44,13 @@ func TestAPI(t *testing.T) {
 	_, isi := minta("/api/cari?formasi=4-4-2&n=7&cara=keduanya&klub=" + klub)
 	var c struct {
 		SkorAwal int
-		Hasil    map[string]struct{ Skor, Dicoba int }
+		Hasil    map[string]struct{ Skor int }
 	}
 	if err := json.Unmarshal([]byte(isi), &c); err != nil {
 		t.Fatal(err)
 	}
 	it, re := c.Hasil["iteratif"], c.Hasil["rekursif"]
-	if it != re || it.Dicoba != 5040 || it.Skor < c.SkorAwal {
+	if it != re || it.Skor == 0 || it.Skor < c.SkorAwal {
 		t.Errorf("hasil cari tidak wajar: %s", isi)
 	}
 

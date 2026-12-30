@@ -1,16 +1,15 @@
 package algoritma
 
-// PermutasiIteratif mencoba semua n! susunan dengan Heap's algorithm tanpa
-// rekursi, dan menyimpan susunan yang skornya paling tinggi.
+// PermutasiIteratif mencoba semua susunan A dengan Heap's algorithm versi
+// iteratif, lalu mengembalikan susunan yang skornya paling tinggi.
 //
 //	A[j]    = nomor pemain di posisi j
-//	N[p][j] = nilai pemain p kalau ditaruh di posisi j
+//	N[p][j] = nilai pemain p di posisi j
 //	c[i]    = sudah berapa kali elemen ke-i ditukar
 //
-// Hitungan skornya ditulis langsung di sini, tidak memanggil fungsi lain.
+// Isinya sama baris demi baris dengan pseudocode di poster dan laporan.
 func PermutasiIteratif(A []int, n int, N [][]int) Hasil {
 	terbaik := make([]int, n)
-	dicoba, rekor := 1, 1
 
 	skor := 0
 	for j := 0; j < n; j++ {
@@ -32,11 +31,9 @@ func PermutasiIteratif(A []int, n int, N [][]int) Hasil {
 			for j := 0; j < n; j++ {
 				skor += N[A[j]][j]
 			}
-			dicoba++
 			if skor > maks {
 				maks = skor
 				copy(terbaik, A)
-				rekor++
 			}
 			c[i]++
 			i = 1
@@ -45,5 +42,5 @@ func PermutasiIteratif(A []int, n int, N [][]int) Hasil {
 			i++
 		}
 	}
-	return Hasil{maks, terbaik, dicoba, rekor}
+	return Hasil{maks, terbaik}
 }

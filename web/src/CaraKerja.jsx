@@ -370,7 +370,7 @@ export default function CaraKerja({ info, tim }) {
         {info && (
           <details className="buka-kode">
             <summary>Lihat kode Go aslinya</summary>
-            <p>Ini isi berkas yang benar-benar dijalankan dan diukur server. Langkahnya sama dengan pseudocode: hitungan skornya ditulis langsung, tanpa memanggil fungsi lain. Yang ditambahkan hanya dua penghitung, banyak susunan yang dicoba dan berapa kali rekor pecah.</p>
+            <p>Ini isi berkas yang benar-benar dijalankan dan diukur server. Isinya sama baris demi baris dengan pseudocode. Fungsi yang dipanggil hanya heap itu sendiri.</p>
             <div className="dua">
               <Kode nama="Iteratif" teks={info.kode.iteratif} berkas="iteratif.go" />
               <Kode nama="Rekursif" teks={info.kode.rekursif} berkas="rekursif.go" />

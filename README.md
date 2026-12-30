@@ -60,7 +60,7 @@ algoritma/rekursif.go   Heap's algorithm rekursif, termasuk hitungan skornya
 algoritma/formasi.go    memilih algoritma dan bentuk hasilnya
 algoritma/skenario.go   data skenario terbaik dan terburuk
 algoritma/ukur.go       pengukuran running time
-algoritma/jejak.go      catatan langkah untuk halaman Cara kerja
+algoritma/jejak.go      catatan langkah untuk halaman Cara kerja dan penghitung rekor
 data/                   dataset FIFA22 yang sudah diringkas + aturan skor
 server/                 API untuk website
 web/                    kode tampilan (React), hasil build di web/dist
@@ -72,7 +72,7 @@ web/                    kode tampilan (React), hasil build di web/dist
 go test ./...
 ```
 
-Yang diperiksa: semua n! susunan dicoba tepat sekali, urutan iteratif dan rekursif sama persis, skor terbaik cocok dengan pembanding (pemrograman dinamis), dan skenario terbaik/terburuk benar.
+Yang diperiksa: tidak ada satu pun dari n! susunan yang terlewat, urutan iteratif dan rekursif sama persis, skor terbaik cocok dengan pembanding (pemrograman dinamis), dan skenario terbaik/terburuk benar.
 
 ## Mengubah tampilan
 

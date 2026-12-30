@@ -78,18 +78,18 @@ Di daftar topik tertulis O(n!). Itu biaya membangkitkan susunannya. Faktor n tam
 | Susunan yang dicoba | n! | n! |
 | Kompleksitas | O(n·n!) | O(n·n!) |
 
-Yang berbeda hanya berapa kali rekor disimpan, dan itu kecil dibanding n!. Tidak ada jalan pintas: program tidak tahu susunan pertama sudah terbaik sebelum mencoba semuanya. Hasil ukur: pada n = 11, waktu terbaik dan terburuk berbeda 0,4% (iteratif) dan 0,2% (rekursif).
+Yang berbeda hanya berapa kali rekor disimpan, dan itu kecil dibanding n!. Tidak ada jalan pintas: program tidak tahu susunan pertama sudah terbaik sebelum mencoba semuanya. Hasil ukur: pada n = 11, waktu terbaik dan terburuk berbeda 0,2% (iteratif) dan 0,5% (rekursif).
 
 **Hasil pengukuran:**
 
-- Pada n = 11, iteratif 233 ms dan rekursif 264 ms.
-- Rata-rata untuk n ≥ 6, waktu rekursif 1,18× waktu iteratif.
-- Saat n bertambah satu, waktunya naik 11,9 kali (iteratif) dan 11,7 kali (rekursif) dari n = 10 ke 11, mendekati teori n²/(n−1).
+- Pada n = 11, iteratif 230 ms dan rekursif 278 ms.
+- Rata-rata untuk n ≥ 6, waktu rekursif 1,24× waktu iteratif.
+- Saat n bertambah satu, waktunya naik 12,0 kali (iteratif) dan 11,8 kali (rekursif) dari n = 10 ke 11, mendekati teori n²/(n−1).
 - Di semua ukuran, kedua algoritma menemukan skor terbaik yang sama.
 
 **Kenapa waktunya berbeda.** Banyak putaran loop dan banyak pemanggilan fungsi hanya berselisih satu, jadi bedanya ada di biaya per langkah. Pemanggilan fungsi harus menyiapkan bingkai di tumpukan, mengirim parameter, lalu kembali. Versi iteratif cukup membaca dan menulis larik `c`. [Cocokkan dengan hasil ukur kalian.]
 
-**Kesimpulan.** Keduanya satu kelas, O(n·n!), dan hanya berbeda konstanta. Iteratif lebih cepat; rekursif butuh rata-rata 18% waktu lebih lama (13% untuk 11 pemain) di pengujian ini. Versi rekursif lebih pendek dan mudah dibaca. Mencoba semua susunan masih tepat untuk 11 pemain, tetapi tidak untuk skuad yang lebih besar. Untuk masalah penempatan seperti ini ada Hungarian algorithm dengan O(n³).
+**Kesimpulan.** Keduanya satu kelas, O(n·n!), dan hanya berbeda konstanta. Iteratif lebih cepat; rekursif butuh rata-rata 24% waktu lebih lama (21% untuk 11 pemain) di pengujian ini. Versi rekursif lebih pendek dan mudah dibaca. Mencoba semua susunan masih tepat untuk 11 pemain, tetapi tidak untuk skuad yang lebih besar. Untuk masalah penempatan seperti ini ada Hungarian algorithm dengan O(n³).
 
 ## 7. Referensi
 
@@ -104,5 +104,5 @@ Yang berbeda hanya berapa kali rekor disimpan, dan itu kecil dibanding n!. Tidak
 - **Kenapa O(n·n!), bukan O(n!)?** Setiap susunan harus dinilai, dan menilai satu susunan butuh n penjumlahan.
 - **Kenapa terbaik dan terburuk sama?** Semua susunan tetap dicoba, tidak ada kondisi berhenti lebih awal.
 - **Kenapa n maksimal 11?** Satu tim punya 11 posisi, dan n = 15 saja sudah butuh hitungan jam.
-- **Dari mana tahu hasilnya benar?** `go test ./...` memeriksa semua n! susunan dicoba tepat sekali, dan skor terbaiknya dibandingkan dengan pemrograman dinamis.
+- **Dari mana tahu hasilnya benar?** `go test ./...` memeriksa tidak ada satu pun dari n! susunan yang terlewat, dan skor terbaiknya dibandingkan dengan pemrograman dinamis.
 - **Apakah lapangan 3D memengaruhi waktu?** Tidak dihitung: waktunya diukur di dalam program Go, bukan di browser. Selama Adu cepat mengukur, stadion 3D juga berhenti digambar, lalu jalan lagi untuk memutar balapannya.

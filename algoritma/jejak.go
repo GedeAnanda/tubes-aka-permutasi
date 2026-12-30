@@ -90,4 +90,34 @@ func JejakRekursif(n int) []Adegan {
 	return hasil
 }
 
+// HitungRekor menghitung berapa susunan yang dicoba dan berapa kali rekor skor
+// pecah. Penghitungnya sengaja dipisah dari PermutasiIteratif dan
+// PermutasiRekursif supaya kode yang diukur sama dengan pseudocode.
+func HitungRekor(nilai [][]int) (dicoba, rekor int) {
+	n := len(nilai)
+	a, c := urutanAwal(n), make([]int, n)
+	maks := SkorSusunan(nilai, a)
+	dicoba, rekor = 1, 1
+	for i := 1; i < n; {
+		if c[i] < i {
+			x := 0
+			if i%2 == 1 {
+				x = c[i]
+			}
+			a[x], a[i] = a[i], a[x]
+			dicoba++
+			if skor := SkorSusunan(nilai, a); skor > maks {
+				maks = skor
+				rekor++
+			}
+			c[i]++
+			i = 1
+		} else {
+			c[i] = 0
+			i++
+		}
+	}
+	return dicoba, rekor
+}
+
 func salin(a []int) []int { return append([]int(nil), a...) }
