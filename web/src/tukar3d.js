@@ -245,6 +245,9 @@ export class Tukar3D {
 
   setIkuti(p) { this.ikuti = p; this.minta() }
 
+  // Semua pemain melompat, dipakai waktu skor tertinggi yang baru disimpan.
+  sorak() { if (!this.diam) { this.senang = performance.now(); this.minta() } }
+
   minta() {
     if (this.bingkai || this.mati || !this.terlihat) return
     // selama Go mengukur waktu, gambar 3D berhenti dulu

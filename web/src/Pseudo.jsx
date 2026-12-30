@@ -49,7 +49,7 @@ if skor > maks then
 }
 const KUNCI = /\b(procedure|while|do|if|then|else|for|to)\b/g
 
-function Baris({ teks }) {
+export function Baris({ teks }) {
   if (teks.trim().startsWith('comment')) return <span className="p-komen">{teks.split('comment')[0]}<b>comment</b>{teks.split('comment')[1]}</span>
   return teks.split(KUNCI).map((t, i) => (i % 2 ? <b key={i}>{t}</b> : t))
 }
@@ -61,14 +61,4 @@ export default function Pseudo({ nama, sorot = [], kelas = '' }) {
       {PSEUDO[nama].split('\n').map((b, i) => <span key={i} className="baris" style={{ '--m': b.search(/\S/) }} data-sorot={sorot.includes(i) || undefined}><Baris teks={b + '\n'} /></span>)}
     </code></pre>
   )
-}
-
-// Baris pseudocode yang dijalankan untuk membuat dan menilai satu susunan.
-// rekor: skor susunan ini lebih tinggi dari maks, jadi maks dan terbaik diganti.
-export function sorotan(cara, tukar, penuh, rekor) {
-  if (cara === 'iteratif') return tukar ? [10, tukar.y % 2 ? 12 : 11, 13, 14, 15, 16, ...(rekor ? [17, 18] : []), 19, 20, ...(penuh.length ? [21, 22, 23] : [])] : [2, 3, 4, 5, 6, 7, 8]
-  const hitung = [2, 3, 4, 5, 6, ...(rekor ? [7, 8] : [])]
-  if (!tukar) return [...hitung, 9, 10]
-  const k = tukar.y + 1
-  return [...hitung, ...(k > 2 ? [9, 10] : []), 11, k % 2 ? 13 : 12, 14]
 }
