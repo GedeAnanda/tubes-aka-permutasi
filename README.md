@@ -6,8 +6,8 @@ Mencoba semua kemungkinan penempatan pemain sepak bola ke posisi dalam formasi, 
 
 | Nama | NIM |
 |---|---|
-| … | … |
-| … | … |
+| I Gede Ananda Bela Persada | 103012500230 |
+| Rafil Junior | 103012530012 |
 
 ## Menjalankan
 
